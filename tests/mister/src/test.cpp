@@ -10,7 +10,7 @@ double sc_time_stamp() { return 0.0; }
 
 static void print_row(long long tick, const Vtest& hw) {
     std::cout << tick << ',' << (unsigned)hw.ce_pix << ','
-              << (unsigned)hw.beam_at_zero << ',' << (unsigned)hw.HBlank << ','
+              << (unsigned)hw.hvcnt_atzero << ',' << (unsigned)hw.HBlank << ','
               << (unsigned)hw.HSync << ',' << (unsigned)hw.VBlank << ','
               << (unsigned)hw.VSync << ',' << (unsigned)hw.red << ','
               << (unsigned)hw.green << ',' << (unsigned)hw.blue << '\n';

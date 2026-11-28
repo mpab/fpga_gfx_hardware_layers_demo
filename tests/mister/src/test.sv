@@ -1,21 +1,27 @@
 `timescale 1ns / 1ps
 
 module test #(
-    COORDSPC = 16,
-    COLSPC = 10
+    int COORDSPC = 16,
+    int COLSPC   = 10
 ) (
-    input logic clk,
-    input logic reset,
-    input logic scandouble,
+    input clk,
+    input reset,
+
+    input pal,
+    input scandouble,
+    input [1:0] buttons,
+
     output reg ce_pix,
-    output logic beam_at_zero,
+    output     hvcnt_atzero,
+
     output reg HBlank,
     output reg HSync,
     output reg VBlank,
     output reg VSync,
-    output logic [COLSPC-1:0] red,
-    output logic [COLSPC-1:0] green,
-    output logic [COLSPC-1:0] blue
+
+    output [COLSPC-1:0] red,
+    output [COLSPC-1:0] green,
+    output [COLSPC-1:0] blue
 );
 
   mycore u_mycore (.*);
