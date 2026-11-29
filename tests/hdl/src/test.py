@@ -24,8 +24,8 @@ RESET_CSV = DATA_DIR / "expected_reset.csv"
 
 SAMPLE_CONFIG_FIELDS = ["reset"]
 SAMPLE_OUTPUT_FIELDS = [
-    "signals_valid",
-    "video_enable",
+    "vde",
+    "beam_active",
     "beam_at_zero",
     "h_sync",
     "v_sync",
@@ -41,8 +41,8 @@ SAMPLE_OUTPUT_FIELDS = [
 ]
 
 RESET_OUTPUT_FIELDS = [
-    "signals_valid",
-    "video_enable",
+    "vde",
+    "beam_active",
     "beam_at_zero",
     "h_sync",
     "v_sync",
@@ -91,8 +91,8 @@ def run_model(args: list[str]) -> list[dict[str, int]]:
         rows.append(
             {
                 "tick": values[0],
-                "signals_valid": values[1],
-                "video_enable": values[2],
+                "vde": values[1],
+                "beam_active": values[2],
                 "beam_at_zero": values[3],
                 "h_sync": values[4],
                 "v_sync": values[5],

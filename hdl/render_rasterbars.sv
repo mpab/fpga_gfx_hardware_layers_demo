@@ -3,7 +3,8 @@
 // From "All You Need" by Chapterhouse released at Revision 2022 (with minor emendations)
 // Learn more at https://projectf.io/posts/rasterbars/
 
-`default_nettype none `timescale 1ns / 1ps
+`default_nettype none
+`timescale 1ns / 1ps
 
 module render_rasterbars #(
     parameter COORDSPC   = 16,   // signed coordinate width
@@ -12,12 +13,12 @@ module render_rasterbars #(
     parameter SIN_FILE   = "",   // sine table ROM .mem file
     parameter SIN_SHIFT  = 0     // right-shift sine values
 ) (
-    input  wire logic                       clk,       // clock
-    input  wire logic                       start,     // start control
-    input  wire logic                       line,      // line signal
-    input  wire logic signed [COORDSPC-1:0] beam_y,    // vertical position
-    output logic             [        11:0] bar_colr,  // colour to draw
-    output logic                            bar_up     // bar is drawing up
+    input  wire logic                       pixel_clk,  // clock
+    input  wire logic                       start,      // start control
+    input  wire logic                       line,       // line signal
+    input  wire logic signed [COORDSPC-1:0] beam_y,     // vertical position
+    output logic             [        11:0] bar_colr,   // colour to draw
+    output logic                            bar_up      // bar is drawing up
 );
 
   // sine table
@@ -45,7 +46,7 @@ module render_rasterbars #(
   logic                       bar_up_a;  // bar is moving up the screen?
 
   rasterbar raster_a (
-      .clk,
+      .pixel_clk,
       .start(beam_y == bar_y_a),
       .line,
       .base_colr(BASE_COLR_A),
@@ -68,7 +69,7 @@ module render_rasterbars #(
   logic                       bar_up_b;  // bar is moving up the screen?
 
   rasterbar raster_b (
-      .clk,
+      .pixel_clk,
       .start(beam_y == bar_y_b),
       .line,
       .base_colr(BASE_COLR_B),
@@ -91,7 +92,7 @@ module render_rasterbars #(
   logic                       bar_up_c;  // bar is moving up the screen?
 
   rasterbar raster_c (
-      .clk,
+      .pixel_clk,
       .start(beam_y == bar_y_c),
       .line,
       .base_colr(BASE_COLR_C),
@@ -114,7 +115,7 @@ module render_rasterbars #(
   logic                       bar_up_d;  // bar is moving up the screen?
 
   rasterbar raster_d (
-      .clk,
+      .pixel_clk,
       .start(beam_y == bar_y_d),
       .line,
       .base_colr(BASE_COLR_D),
@@ -136,7 +137,7 @@ module render_rasterbars #(
     BAR_D,
     DONE
   } state;
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     case (state)
       INIT: begin
         state <= BAR_A;
@@ -178,7 +179,7 @@ module render_rasterbars #(
     bar_up_d = (bar_y_d < bar_y_d_prev);
   end
 
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     if (bar_drawing_a && bar_up_a) bar_colr <= bar_colr_a;
     else if (bar_drawing_b && bar_up_b) bar_colr <= bar_colr_b;
     else if (bar_drawing_c && bar_up_c) bar_colr <= bar_colr_c;
@@ -190,7 +191,7 @@ module render_rasterbars #(
     else bar_colr <= 12'h000;
   end
 
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     if ((bar_drawing_a && bar_up_a) || (bar_drawing_b && bar_up_b) ||
             (bar_drawing_c && bar_up_c) || (bar_drawing_d && bar_up_d))
       bar_up <= 1;

@@ -2,7 +2,8 @@
 // (C)2022 Will Green, Open source hardware released under the MIT License
 // Learn more at https://projectf.io
 
-`default_nettype none `timescale 1ns / 1ps
+`default_nettype none
+`timescale 1ns / 1ps
 
 module bram_sdp #(
     parameter WIDTH  = 8,
@@ -10,8 +11,8 @@ module bram_sdp #(
     parameter INIT_F = "",
     parameter ADDRW  = $clog2(DEPTH)
 ) (
-    input  wire logic             clk_write,   // write clock (port a)
-    input  wire logic             clk_read,    // read clock (port b)
+    input  wire logic             write_clk,   // write clock (port a)
+    input  wire logic             read_clk,    // read clock (port b)
     input  wire logic             we,          // write enable (port a)
     input  wire logic [ADDRW-1:0] addr_write,  // write address (port a)
     input  wire logic [ADDRW-1:0] addr_read,   // read address (port b)
@@ -29,12 +30,12 @@ module bram_sdp #(
   end
 
   // Port A: Sync Write
-  always_ff @(posedge clk_write) begin
+  always_ff @(posedge write_clk) begin
     if (we) memory[addr_write] <= data_in;
   end
 
   // Port B: Sync Read
-  always_ff @(posedge clk_read) begin
+  always_ff @(posedge read_clk) begin
     data_out <= memory[addr_read];
   end
 endmodule

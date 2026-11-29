@@ -4,8 +4,8 @@ module demo_rasterbars #(
     parameter COORDSPC = 16,  // coordinate space (bits)
     parameter COLSPC   = 10   // color space (bits)
 ) (
-    input wire clk,
-    input wire video_enable,
+    input wire pixel_clk,
+    input wire beam_active,
     input wire v_sync,
     input wire h_sync,
     input wire frame_start,
@@ -27,9 +27,9 @@ module demo_rasterbars #(
       .SIN_FILE({"sine_table_64x8.mem"}),
       .SIN_SHIFT(1)
   ) rasters_instance (
-      .clk  (clk),
+      .pixel_clk(pixel_clk),
       .start(frame_start),
-      .line (line_start),
+      .line(line_start),
       .beam_y,
       .bar_colr,
       .bar_up
@@ -40,7 +40,7 @@ module demo_rasterbars #(
   always_comb {paint_r, paint_g, paint_b} = bar_colr;
 
   // SDL output (8 bits per colour channel)
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     red   <= COLSPC'({2{paint_r}});  // double signal width (assumes CHANW=4)
     green <= COLSPC'({2{paint_g}});
     blue  <= COLSPC'({2{paint_b}});

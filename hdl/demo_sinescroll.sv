@@ -2,14 +2,15 @@
 // (C)2022 Will Green, open source hardware released under the MIT License
 // Learn more at https://projectf.io/posts/sinescroll/
 
-`default_nettype none `timescale 1ns / 1ps
+`default_nettype none
+`timescale 1ns / 1ps
 
 module demo_sinescroll #(
     parameter COORDSPC = 16,  // coordinate space (bits)
     parameter COLSPC   = 10   // color space (bits)
 ) (
-    input wire clk,
-    input wire video_enable,
+    input wire pixel_clk,
+    input wire beam_active,
     input wire v_sync,
     input wire h_sync,
     input wire frame_start,
@@ -21,13 +22,13 @@ module demo_sinescroll #(
     output logic [COLSPC-1:0] blue
 );
   // aliases begin
-  logic clk_sys, rst_sys, clk_pix, de, frame, line;
+  logic sys_clk, rst_sys, pix_clk, de, frame, line;
   localparam CORDW = COORDSPC;
   always_comb begin
     rst_sys = 0;
-    clk_sys = clk;
-    clk_pix = clk;
-    de = video_enable;
+    sys_clk = pixel_clk;
+    pix_clk = pixel_clk;
+    de = beam_active;
     frame = frame_start;
     line = line_start;
   end
@@ -65,8 +66,8 @@ module demo_sinescroll #(
       .DEPTH (FB_PIXELS),
       .INIT_F("")
   ) bram_inst_0 (
-      .clk_write(clk_sys),
-      .clk_read(clk_sys),
+      .write_clk(sys_clk),
+      .read_clk(sys_clk),
       .we(fb_we && fb_front),
       .addr_write(fb_addr_write),
       .addr_read(fb_addr_read),
@@ -79,8 +80,8 @@ module demo_sinescroll #(
       .DEPTH (FB_PIXELS),
       .INIT_F("")
   ) bram_inst_1 (
-      .clk_write(clk_sys),
-      .clk_read(clk_sys),
+      .write_clk(sys_clk),
+      .read_clk(sys_clk),
       .we(fb_we && !fb_front),
       .addr_write(fb_addr_write),
       .addr_read(fb_addr_read),
@@ -91,20 +92,20 @@ module demo_sinescroll #(
   // display flags in system clock domain
   logic frame_sys, line_sys, line0_sys;
   xd xd_frame (
-      .clk_src (clk_pix),
-      .clk_dst (clk_sys),
+      .src_clk (pix_clk),
+      .dst_clk (sys_clk),
       .flag_src(frame),
       .flag_dst(frame_sys)
   );
   xd xd_line (
-      .clk_src (clk_pix),
-      .clk_dst (clk_sys),
+      .src_clk (pix_clk),
+      .dst_clk (sys_clk),
       .flag_src(line),
       .flag_dst(line_sys)
   );
   xd xd_line0 (
-      .clk_src (clk_pix),
-      .clk_dst (clk_sys),
+      .src_clk (pix_clk),
+      .dst_clk (sys_clk),
       .flag_src(line && beam_y == FB_OFFY),
       .flag_dst(line0_sys)
   );
@@ -124,7 +125,7 @@ module demo_sinescroll #(
     DRAW,
     DONE
   } state;
-  always_ff @(posedge clk_sys) begin
+  always_ff @(posedge sys_clk) begin
     case (state)
       INIT: begin
         state <= CLEAR;
@@ -149,15 +150,15 @@ module demo_sinescroll #(
     if (rst_sys) state <= IDLE;
   end
 
-  always_ff @(posedge clk_sys) begin
+  always_ff @(posedge sys_clk) begin
     fb_addr_write <= (state == CLEAR) ? fb_addr_clear : fb_addr_render;
     fb_colr_write <= (state == CLEAR) ? fb_colr_clear : fb_colr_render;
   end
 
   // render message
   localparam GREET_FILE = "sinescroll_greet.mem";
-  localparam FONT_FILE = "outline-font-32x32.mem";
-  localparam SIN_FILE = "sine_table_64x8.mem";
+  localparam FONT_FILE  = "outline-font-32x32.mem";
+  localparam SIN_FILE   = "sine_table_64x8.mem";
   logic char_pix;
   logic drawing;  // actively drawing
   logic clip;  // location is clipped
@@ -169,7 +170,7 @@ module demo_sinescroll #(
       .SIN_FILE(SIN_FILE),
       .SIN_SHIFT(2)
   ) render_instance (
-      .clk(clk_sys),
+      .pixel_clk(sys_clk),
       .rst(rst_sys),
       .oe(1'b1),
       .start(render_start),
@@ -185,7 +186,7 @@ module demo_sinescroll #(
       .CORDW(CORDW),
       .ADDRW(FB_ADDRW)
   ) bitmap_addr_instance (
-      .clk(clk_sys),
+      .pixel_clk(sys_clk),
       .bmpw(FB_WIDTH),
       .bmph(FB_HEIGHT),
       .x(drx),
@@ -199,7 +200,7 @@ module demo_sinescroll #(
   // delay write enable to match address calculation
   localparam LAT_ADDR = 3;  // latency (cycles)
   logic [LAT_ADDR-1:0] fb_we_sr;
-  always_ff @(posedge clk_sys) begin
+  always_ff @(posedge sys_clk) begin
     fb_we_sr <= {drawing, fb_we_sr[LAT_ADDR-1:1]};
     if (rst_sys) fb_we_sr <= 0;
     fb_we <= (state == CLEAR) || (fb_we_sr[0] && !clip);  // check for clipping
@@ -207,7 +208,7 @@ module demo_sinescroll #(
 
   // delay pixel colour to match address calculation
   logic [LAT_ADDR-1:0] char_pix_sr;
-  always_ff @(posedge clk_sys) begin
+  always_ff @(posedge sys_clk) begin
     char_pix_sr <= {char_pix, char_pix_sr[LAT_ADDR-1:1]};
     if (rst_sys) char_pix_sr <= 0;
     fb_colr_render <= char_pix_sr[0] ? 'h3 : 'h0;
@@ -218,11 +219,11 @@ module demo_sinescroll #(
   //
 
   // select buffer to read
-  always_ff @(posedge clk_sys) fb_colr_read <= fb_front ? fb_colr_read_1 : fb_colr_read_0;
+  always_ff @(posedge sys_clk) fb_colr_read <= fb_front ? fb_colr_read_1 : fb_colr_read_0;
 
   // count lines for scaling via linebuffer
   logic [$clog2(FB_SCALE):0] cnt_lb_line;
-  always_ff @(posedge clk_sys) begin
+  always_ff @(posedge sys_clk) begin
     if (line0_sys) cnt_lb_line <= 0;
     else if (line_sys) begin
       cnt_lb_line <= (cnt_lb_line == FB_SCALE - 1) ? 0 : cnt_lb_line + 1;
@@ -231,7 +232,7 @@ module demo_sinescroll #(
 
   // which screen lines need linebuffer?
   logic lb_line;
-  always_ff @(posedge clk_sys) begin
+  always_ff @(posedge sys_clk) begin
     if (line0_sys) lb_line <= 1;  // enable from beam_y==0
     if (frame_sys) lb_line <= 0;  // disable at frame start
   end
@@ -242,7 +243,7 @@ module demo_sinescroll #(
   always_comb lb_en_in = (lb_line && cnt_lb_line == 0 && cnt_lbx < FB_WIDTH);
 
   // calculate framebuffer read address for linebuffer
-  always_ff @(posedge clk_sys) begin
+  always_ff @(posedge sys_clk) begin
     if (line_sys) begin  // reset horizontal counter at start of line
       cnt_lbx <= 0;
     end else if (lb_en_in) begin  // increment address when LB enabled
@@ -255,7 +256,7 @@ module demo_sinescroll #(
   // enable linebuffer output
   logic lb_en_out;
   localparam LAT_LB = 4;  // latency compensation: lb_en_out+1, DB+1, LB+1, CLUT+1
-  always_ff @(posedge clk_pix) begin
+  always_ff @(posedge pix_clk) begin
     lb_en_out <= (beam_y >= FB_OFFY && beam_y < (FB_HEIGHT * FB_SCALE) + FB_OFFY
             && beam_x >= FB_OFFX - LAT_LB && beam_x < (FB_WIDTH * FB_SCALE) + FB_OFFX - LAT_LB);
   end
@@ -266,8 +267,8 @@ module demo_sinescroll #(
       .DATAW(FB_DATAW),
       .LEN  (FB_WIDTH)
   ) linebuffer_instance (
-      .clk_sys,
-      .clk_pix,
+      .sys_clk,
+      .pix_clk,
       .line,
       .line_sys,
       .en_in(lb_en_in),
@@ -284,8 +285,8 @@ module demo_sinescroll #(
       .CIDXW(CIDXW),
       .F_PAL(PAL_FILE)
   ) clut_instance (
-      .clk_write(clk_pix),
-      .clk_read(clk_pix),
+      .write_clk(pix_clk),
+      .read_clk(pix_clk),
       .we(0),
       .cidx_write(0),
       .cidx_read(lb_colr_out),
@@ -303,7 +304,7 @@ module demo_sinescroll #(
   end
 
   // VGA Pmod output
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     red   <= COLSPC'({2{paint_r}});  // double signal width (assumes CHANW=4)
     green <= COLSPC'({2{paint_g}});
     blue  <= COLSPC'({2{paint_b}});

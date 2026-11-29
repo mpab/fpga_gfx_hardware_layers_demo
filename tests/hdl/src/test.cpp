@@ -9,8 +9,8 @@
 double sc_time_stamp() { return 0.0; }
 
 static void print_row(long long tick, const Vtest& hw) {
-    std::cout << tick << ',' << (unsigned)hw.signals_valid << ','
-              << (unsigned)hw.video_enable << ',' << (unsigned)hw.beam_at_zero << ','
+    std::cout << tick << ',' << (unsigned)hw.vde << ','
+              << (unsigned)hw.beam_active << ',' << (unsigned)hw.beam_at_zero << ','
               << (unsigned)hw.h_sync << ',' << (unsigned)hw.v_sync << ','
               << (unsigned)hw.h_blank << ',' << (unsigned)hw.v_blank << ','
               << (unsigned)hw.frame_start << ',' << (unsigned)hw.line_start << ','

@@ -1,15 +1,15 @@
 `timescale 1ns / 1ps
 
-// generates clk and video_clk_tmds from sysclk
+// generates pixel_clk and tmds_clk from sys_125M_clk
 module hdmi_sig_gen #(
     COORDSPC = 16  // coordinate space (bits)
 ) (
-    input wire sysclk,  // 125MHz
-    output logic clk,
-    output logic video_clk_tmds
+    input  wire  sys_125M_clk,  // 125MHz
+    output logic pixel_clk,
+    output logic tmds_clk
 );
   ////////////////////////////////////////////////////////////////////////
-  // sysclk divider 125 MHz to 25 MHz clk_pix, and multiplier 125 MHz to 250 MHz
+  // sys_125M_clk divider 125 MHz to 25 MHz pix_clk, and multiplier 125 MHz to 250 MHz
   logic MMCM_pix_clock;
   logic DCM_TMDS_CLKFX;
   logic clkfb_in, clkfb_out;
@@ -72,7 +72,7 @@ module hdmi_sig_gen #(
       // Status Ports: 1-bit (each) output: MMCM status ports
       .LOCKED   (LOCKED),          // 1-bit output: LOCK
       // Clock Inputs: 1-bit (each) input: Clock input
-      .CLKIN1   (sysclk),          // 1-bit input: Clock
+      .CLKIN1   (sys_125M_clk),    // 1-bit input: Clock
       // Control Ports: 1-bit (each) input: MMCM control ports
       .PWRDWN   (PWRDWN),          // 1-bit input: Power-down
       .RST      (1'b0),            // 1-bit input: Reset
@@ -87,8 +87,8 @@ module hdmi_sig_gen #(
   //       Artix-7
   // Xilinx HDL Language Template, version 2020.1
 
-  BUFG BUFG_clk_pix (
-      .O(clk),  // 1-bit output: Clock output
+  BUFG BUFG_pix_clk (
+      .O(pixel_clk),  // 1-bit output: Clock output
       .I(MMCM_pix_clock)  // 1-bit input: Clock input
   );
 
@@ -97,8 +97,8 @@ module hdmi_sig_gen #(
   // Xilinx HDL Language Template, version 2020.1
 
   BUFG BUFG_TMDSp (
-      .O(video_clk_tmds),  // 1-bit output: Clock output
-      .I(DCM_TMDS_CLKFX)   // 1-bit input: Clock input
+      .O(tmds_clk),  // 1-bit output: Clock output
+      .I(DCM_TMDS_CLKFX)  // 1-bit input: Clock input
   );
 
   // BUFG: Global Clock Simple Buffer

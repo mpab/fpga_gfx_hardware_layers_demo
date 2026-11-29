@@ -2,7 +2,8 @@
 // (C)2022 Will Green, open source hardware released under the MIT License
 // Learn more at https://projectf.io
 
-`default_nettype none `timescale 1ns / 1ps
+`default_nettype none
+`timescale 1ns / 1ps
 
 module draw_char #(
     parameter CORDW     = 16,   // signed coordinate width
@@ -13,19 +14,19 @@ module draw_char #(
     parameter FONT_FILE = "",   // file to load glyphs from
     parameter LSB       = 0     // first font pixel in LSB
 ) (
-    input  wire logic                    clk,      // clock
-    input  wire logic                    rst,      // reset
-    input  wire logic                    oe,       // output enable
-    input  wire logic                    start,    // start control
-    input  wire logic        [      7:0] ucp,      // Unicode code point (0-255 only)
+    input  wire logic                    pixel_clk,  // clock
+    input  wire logic                    rst,        // reset
+    input  wire logic                    oe,         // output enable
+    input  wire logic                    start,      // start control
+    input  wire logic        [      7:0] ucp,        // Unicode code point (0-255 only)
     input  wire logic signed [CORDW-1:0] cx,
     cy,  // character position
     output logic signed      [CORDW-1:0] x,
     y,  // drawing position
-    output logic                         pix,      // draw pixel at this position?
-    output logic                         drawing,  // actively drawing
-    output logic                         busy,     // drawing request in progress
-    output logic                         done      // drawing is complete (high for one tick)
+    output logic                         pix,        // draw pixel at this position?
+    output logic                         drawing,    // actively drawing
+    output logic                         busy,       // drawing request in progress
+    output logic                         done        // drawing is complete (high for one tick)
 );
 
   // glyph line reader
@@ -41,7 +42,7 @@ module draw_char #(
       .FONT_FILE(FONT_FILE),
       .LSB(LSB)
   ) get_glyph_line_inst (
-      .clk,
+      .pixel_clk,
       .rst,
       .ucp(ucp0),
       .line_id,
@@ -66,7 +67,7 @@ module draw_char #(
   }
       state, state_next;
 
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     state <= state_next;  // advance to next state
     done <= 0;
     cnt_lat <= cnt_lat + 1;

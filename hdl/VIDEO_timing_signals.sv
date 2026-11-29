@@ -19,11 +19,11 @@ module video_timing_signals #(
 
     parameter COORDSPC = 16  // coordinate space (bits)
 ) (
-    input  wire                        clk,
-    input  wire                        reset,
-    // input                           scandouble,
-    output logic                       signals_valid,
-    output logic                       video_enable,
+    input  wire                        pixel_clk,
+    input  wire                        pixel_rst_n,
+    input  logic        [         1:0] res_sel,
+    output logic                       vde,
+    output logic                       beam_active,
     output logic                       beam_at_zero,
     output logic                       h_sync,
     output logic                       v_sync,
@@ -49,7 +49,7 @@ module video_timing_signals #(
   assign frame_start = (beam_y == V_NEG_START) && (beam_x == H_NEG_START);
   assign line_start = (beam_x == H_NEG_START);
 
-  assign video_enable = (beam_x >= 0 && beam_x < H_RES) && (beam_y >= 0 && beam_y < V_RES);
+  assign beam_active = (beam_x >= 0 && beam_x < H_RES) && (beam_y >= 0 && beam_y < V_RES);
 
   assign h_blank = (beam_x >= 0 && beam_x < H_RES) ? 0 : 1;
   assign v_blank = (beam_y >= 0 && beam_y < V_RES) ? 0 : 1;
@@ -94,8 +94,8 @@ module video_timing_signals #(
   assign v_sync = (V_SIG_LEN + beam_y >= V_RES + V_FRONT_PORCH) && (V_SIG_LEN + beam_y < V_RES + V_FRONT_PORCH + V_SYNC_PULSE) ? V_SYNC_POL : !V_SYNC_POL;
 
   logic signed [COORDSPC-1:0] l_beam_x, l_beam_y;  // latched beam position
-  always_ff @(posedge clk) begin
-    if (reset) begin
+  always_ff @(posedge pixel_clk) begin
+    if (!pixel_rst_n) begin
       beam_x <= 0;
       beam_y <= 0;
     end else begin
@@ -104,11 +104,13 @@ module video_timing_signals #(
     end
   end
 
-  always_ff @(posedge clk) begin
-    if (reset) begin
-      signals_valid <= 0;
+  always_ff @(posedge pixel_clk) begin
+    if (!pixel_rst_n) begin
+      vde <= 0;
+      l_beam_x <= 0;
+      l_beam_y <= 0;
     end else begin
-      signals_valid <= 1;
+      vde <= 1;
       // implement -ve wrap-around
       if (l_beam_x == H_DRAW_END) begin
         l_beam_x <= H_NEG_START;

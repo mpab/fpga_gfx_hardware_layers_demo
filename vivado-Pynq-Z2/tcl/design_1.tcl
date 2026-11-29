@@ -25,14 +25,6 @@ set design_name design_1
 # you can create a design using the following command:
 #    create_bd_design $design_name
 
-# Creating design if neede# CHANGE DESIGN NAME HERE
-variable design_name
-set design_name design_1
-
-# If you do not already have an existing IP Integrator design open,
-# you can create a design using the following command:
-#    create_bd_design $design_name
-
 # Creating design if needed
 set errMsg ""
 set nRet 0
@@ -103,6 +95,7 @@ if { $bCheckIPs == 1 } {
    set list_check_ips "\ 
 xilinx.com:ip:clk_wiz:6.0\
 xilinx.com:ip:processing_system7:5.5\
+xilinx.com:ip:proc_sys_reset:5.0\
 "
 
    set list_ips_missing ""
@@ -755,14 +748,17 @@ proc create_root_design { parentCell } {
   ] $processing_system7_0
 
 
+  # Create instance: proc_sys_reset_0, and set properties
+  set proc_sys_reset_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset:5.0 proc_sys_reset_0 ]
+
   # Create interface connections
   connect_bd_intf_net -intf_net processing_system7_0_DDR [get_bd_intf_ports DDR] [get_bd_intf_pins processing_system7_0/DDR]
   connect_bd_intf_net -intf_net processing_system7_0_FIXED_IO [get_bd_intf_ports FIXED_IO] [get_bd_intf_pins processing_system7_0/FIXED_IO]
 
   # Create port connections
   connect_bd_net -net clk_wiz_0_sys_125M_clk [get_bd_pins clk_wiz_0/sys_125M_clk] [get_bd_pins top_hdmi_0/sys_125M_clk]
-  connect_bd_net -net processing_system7_0_FCLK_CLK0 [get_bd_pins processing_system7_0/FCLK_CLK0] [get_bd_pins clk_wiz_0/clk_in1]
-  connect_bd_net -net processing_system7_0_FCLK_RESET0_N [get_bd_pins processing_system7_0/FCLK_RESET0_N] [get_bd_pins clk_wiz_0/resetn]
+  connect_bd_net -net processing_system7_0_FCLK_CLK0 [get_bd_pins processing_system7_0/FCLK_CLK0] [get_bd_pins clk_wiz_0/clk_in1] [get_bd_pins proc_sys_reset_0/slowest_sync_clk]
+  connect_bd_net -net processing_system7_0_FCLK_RESET0_N [get_bd_pins processing_system7_0/FCLK_RESET0_N] [get_bd_pins clk_wiz_0/resetn] [get_bd_pins proc_sys_reset_0/ext_reset_in] [get_bd_pins top_hdmi_0/sys_rst_n]
   connect_bd_net -net top_hdmi_0_hdmi_tx_clk_n [get_bd_pins top_hdmi_0/hdmi_tx_clk_n] [get_bd_ports hdmi_tx_clk_n]
   connect_bd_net -net top_hdmi_0_hdmi_tx_clk_p [get_bd_pins top_hdmi_0/hdmi_tx_clk_p] [get_bd_ports hdmi_tx_clk_p]
   connect_bd_net -net top_hdmi_0_hdmi_tx_d_n [get_bd_pins top_hdmi_0/hdmi_tx_d_n] [get_bd_ports hdmi_tx_d_n]

@@ -2,7 +2,8 @@
 // (C)2022 Will Green, open source hardware released under the MIT License
 // Learn more at https://projectf.io/posts/fpga-ad-astra/
 
-`default_nettype none `timescale 1ns / 1ps
+`default_nettype none
+`timescale 1ns / 1ps
 
 module sprite #(
     parameter WIDTH   = 8,   // graphic width in pixels
@@ -13,7 +14,7 @@ module sprite #(
     parameter CORDW   = 16,  // screen coordinate width in bits
     parameter ADDRW   = 9    // width of graphic memory address bus
 ) (
-    input  wire logic                    clk,        // clock
+    input  wire logic                    pixel_clk,  // clock
     input  wire logic                    rst,        // reset
     input  wire logic                    start,      // start control
     input  wire logic                    dma_avail,  // memory access control
@@ -46,11 +47,11 @@ module sprite #(
     NEXT_LINE,  // prepare for next sprite line
     DONE        // set done signal
   }
-  state, state_next;
+      state, state_next;
 
   integer i;  // for bit reversal in READ_MEM
 
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     state <= state_next;  // advance to next state
 
     case (state)

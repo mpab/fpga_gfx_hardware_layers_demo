@@ -2,7 +2,8 @@
 // (C)2022 Will Green, open source hardware released under the MIT License
 // Learn more at https://projectf.io
 
-`default_nettype none `timescale 1ns / 1ps
+`default_nettype none
+`timescale 1ns / 1ps
 
 // three-cycle address calculation
 // NB. doesn't handle coordinate wrapping using offsets
@@ -11,22 +12,22 @@ module bitmap_addr #(
     parameter CORDW = 16,  // signed coordinate width (bits)
     parameter ADDRW = 24   // address width (bits)
 ) (
-    input  wire logic                    clk,   // clock
-    input  wire logic signed [CORDW-1:0] bmpw,  // bitmap width
-    input  wire logic signed [CORDW-1:0] bmph,  // bitmap height
-    input  wire logic signed [CORDW-1:0] x,     // horizontal pixel coordinate
-    input  wire logic signed [CORDW-1:0] y,     // vertical pixel coordinate
-    input  wire logic signed [CORDW-1:0] offx,  // horizontal offset
-    input  wire logic signed [CORDW-1:0] offy,  // vertical offset
-    output logic             [ADDRW-1:0] addr,  // pixel memory address
-    output logic                         clip   // pixel coordinate outside bitmap
+    input  wire logic                    pixel_clk,  // clock
+    input  wire logic signed [CORDW-1:0] bmpw,       // bitmap width
+    input  wire logic signed [CORDW-1:0] bmph,       // bitmap height
+    input  wire logic signed [CORDW-1:0] x,          // horizontal pixel coordinate
+    input  wire logic signed [CORDW-1:0] y,          // vertical pixel coordinate
+    input  wire logic signed [CORDW-1:0] offx,       // horizontal offset
+    input  wire logic signed [CORDW-1:0] offy,       // vertical offset
+    output logic             [ADDRW-1:0] addr,       // pixel memory address
+    output logic                         clip        // pixel coordinate outside bitmap
 );
 
   logic signed [CORDW-1:0] addr_y1, addr_x1, addr_x2;
   logic [ADDRW-1:0] addr_mul;
   logic clip_t1;  // clip check temporary
 
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     // step 1
     addr_y1 <= y + offy;
     addr_x1 <= x + offx;

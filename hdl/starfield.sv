@@ -2,7 +2,8 @@
 // (C)2022 Will Green, open source hardware released under the MIT License
 // Learn more at https://projectf.io/posts/fpga-ad-astra/
 
-`default_nettype none `timescale 1ns / 1ps
+`default_nettype none
+`timescale 1ns / 1ps
 
 module starfield #(
     parameter H = 800,
@@ -11,17 +12,17 @@ module starfield #(
     parameter SEED = 21'h1FFFFF,
     parameter MASK = 21'hFFF
 ) (
-    input  wire logic       clk,     // clock
-    input  wire logic       en,      // enable
-    input  wire logic       rst,     // reset
-    output logic            sf_on,   // star on
-    output logic      [7:0] sf_star  // star brightness
+    input  wire logic       pixel_clk,  // clock
+    input  wire logic       en,         // enable
+    input  wire logic       rst,        // reset
+    output logic            sf_on,      // star on
+    output logic      [7:0] sf_star     // star brightness
 );
 
   localparam RST_CNT = H * V + INC - 1;  // counter starts at zero, so sub 1
   logic [20:0] sf_reg, sf_cnt;
 
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     if (en) begin
       sf_cnt <= sf_cnt + 1;
       /* verilator lint_off WIDTH */
@@ -41,7 +42,7 @@ module starfield #(
       .LEN (21),
       .TAPS(21'b101000000000000000000)
   ) lsfr_sf (
-      .clk,
+      .pixel_clk,
       .rst (sf_cnt == 21'b0),
       .en,
       .seed(SEED),

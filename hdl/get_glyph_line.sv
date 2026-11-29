@@ -2,7 +2,8 @@
 // (C)2022 Will Green, open source hardware released under the MIT License
 // Learn more at https://projectf.io
 
-`default_nettype none `timescale 1ns / 1ps
+`default_nettype none
+`timescale 1ns / 1ps
 
 module get_glyph_line #(
     parameter WIDTH     = 8,    // glyph width in pixels
@@ -12,7 +13,7 @@ module get_glyph_line #(
     parameter FONT_FILE = "",   // file to load glyphs from
     parameter LSB       = 0     // first font pixel in LSB
 ) (
-    input  wire logic                      clk,        // clock
+    input  wire logic                      pixel_clk,  // clock
     input  wire logic                      rst,        // reset
     input  wire logic [               7:0] ucp,        // Unicode code point (0-255 only)
     input  wire logic [$clog2(HEIGHT)-1:0] line_id,    // glyph line to get
@@ -28,14 +29,14 @@ module get_glyph_line #(
       .DEPTH (DEPTH),
       .INIT_F(FONT_FILE)
   ) glyph_rom (
-      .clk,
+      .pixel_clk,
       .addr(rom_addr),
       .data(rom_data)
   );
 
   integer i;  // for bit reversal
 
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     /* verilator lint_off WIDTH */
     rom_addr <= (ucp - OFFSET) * HEIGHT + line_id;
     /* verilator lint_on WIDTH */

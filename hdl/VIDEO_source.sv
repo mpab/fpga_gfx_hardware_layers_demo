@@ -4,17 +4,20 @@ module video_source #(
     COORDSPC = 16,  // coordinate space (bits)
     COLSPC   = 10   // color space (bits)
 ) (
-    input wire clk,
-    input wire video_enable,
-    input wire v_sync,
-    input wire h_sync,
-    input wire frame_start,
-    input wire line_start,
-    input wire signed [COORDSPC-1:0] beam_x,
-    input wire signed [COORDSPC-1:0] beam_y,
-    output logic [COLSPC-1:0] red,
-    output logic [COLSPC-1:0] green,
-    output logic [COLSPC-1:0] blue
+    input  wire                       pixel_clk,
+    input  wire                       pixel_rst_n,
+    input  logic       [         1:0] res_sel,
+    input  logic       [         1:0] demo_sel,
+    input  wire                       beam_active,
+    input  wire                       v_sync,
+    input  wire                       h_sync,
+    input  wire                       frame_start,
+    input  wire                       line_start,
+    input  wire signed [COORDSPC-1:0] beam_x,
+    input  wire signed [COORDSPC-1:0] beam_y,
+    output logic       [  COLSPC-1:0] red,
+    output logic       [  COLSPC-1:0] green,
+    output logic       [  COLSPC-1:0] blue
 );
   logic [COLSPC-1:0] st_red, st_green, st_blue;
   demo_stars #(
@@ -125,7 +128,7 @@ module video_source #(
       .*
   );
 
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     // if (te_red != 0 || te_green != 0 || te_blue != 0) begin
     //   red   <= te_red;
     //   green <= te_green;

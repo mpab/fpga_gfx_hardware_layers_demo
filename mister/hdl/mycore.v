@@ -28,9 +28,13 @@ module mycore #(
     output [COLSPC-1:0] blue
 );
 
-  logic video_enable, frame_start, line_start, signals_valid;
+  logic beam_active, frame_start, line_start;
   logic [COORDSPC-1:0] beam_x;
   logic [COORDSPC-1:0] beam_y;
+  logic [1:0] res_sel;
+  logic [1:0] demo_sel;
+  logic user_button;
+  assign user_button = buttons[1];
 
   logic pixel_clk;
   // A real pixel clock signal: full sys-clock rate for forced scandoubler,
@@ -45,31 +49,39 @@ module mycore #(
     else ce_pix <= ~ce_pix;
   end
 
+  // cycle thru patterns
+  always_ff @(posedge user_button) begin
+    demo_sel <= (demo_sel == 3) ? 0 : demo_sel + 1;
+  end
+
   video_timing_signals vts (
-      .clk(pixel_clk),
-      .reset(reset),
-      .signals_valid(signals_valid),
-      .video_enable(video_enable),
-      .beam_at_zero(hvcnt_atzero),
+      .pixel_clk(pixel_clk),
+      .pixel_rst_n(~reset),
+      .res_sel(res_sel),
       .h_sync(HSync),
       .v_sync(VSync),
       .h_blank(HBlank),
       .v_blank(VBlank),
-      .frame_start(frame_start),
-      .line_start(line_start),
+      .beam_active(beam_active),
       .beam_x(beam_x),
-      .beam_y(beam_y)
+      .beam_y(beam_y),
+      .beam_at_zero(hvcnt_atzero),
+      .frame_start(frame_start),
+      .line_start(line_start)
   );
 
   video_source vs (
-      .clk(pixel_clk),
-      .video_enable(video_enable),
+      .pixel_clk(pixel_clk),
+      .pixel_rst_n(~reset),
+      .res_sel(res_sel),
+      .demo_sel(demo_sel),
       .h_sync(HSync),
       .v_sync(VSync),
-      .frame_start(frame_start),
-      .line_start(line_start),
+      .beam_active(beam_active),
       .beam_x(beam_x),
       .beam_y(beam_y),
+      .frame_start(frame_start),
+      .line_start(line_start),
       .red(red),
       .green(green),
       .blue(blue)

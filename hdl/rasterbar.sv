@@ -3,10 +3,11 @@
 // From "All You Need" by Chapterhouse released at Revision 2022 (with minor emendations)
 // Learn more at https://projectf.io/posts/rasterbars/
 
-`default_nettype none `timescale 1ns / 1ps
+`default_nettype none
+`timescale 1ns / 1ps
 
 module rasterbar (
-    input  wire logic        clk,         // clock
+    input  wire logic        pixel_clk,   // clock
     input  wire logic        start,       // start control
     input  wire logic        line,        // signal new screen line
     input  wire logic [11:0] base_colr,   // base bar colour
@@ -24,7 +25,7 @@ module rasterbar (
   logic [3:0] cnt_line;  // count lines of each colour
 
   // generate bar colours
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     if (start) begin  // reset colour at start of bar
       bar_colr <= base_colr;
       bar_inc <= 1;  // start by increasing brightness

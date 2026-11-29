@@ -4,8 +4,8 @@ module demo_stars #(
     parameter COORDSPC = 16,  // coordinate space (bits)
     parameter COLSPC   = 10   // color space (bits)
 ) (
-    input wire clk,
-    input wire video_enable,
+    input wire pixel_clk,
+    input wire beam_active,
     input wire v_sync,
     input wire h_sync,
     input wire frame_start,
@@ -26,7 +26,7 @@ module demo_stars #(
       .INC (-1),
       .SEED(21'h9A9A9)
   ) sf1 (
-      .clk(clk),
+      .pixel_clk(pixel_clk),
       .en(1'b1),
       .rst(0),
       .sf_on(sf1_on),
@@ -37,7 +37,7 @@ module demo_stars #(
       .INC (-2),
       .SEED(21'hA9A9A)
   ) sf2 (
-      .clk(clk),
+      .pixel_clk(pixel_clk),
       .en(1'b1),
       .rst(0),
       .sf_on(sf2_on),
@@ -48,7 +48,7 @@ module demo_stars #(
       .INC (-4),
       .MASK(21'h7FF)
   ) sf3 (
-      .clk(clk),
+      .pixel_clk(pixel_clk),
       .en(1'b1),
       .rst(0),
       .sf_on(sf3_on),
@@ -64,9 +64,9 @@ module demo_stars #(
   end
 
   // VGA output
-  always_ff @(posedge clk) begin
-    red   <= video_enable ? COLSPC'({2{starlight}}) : COLSPC'(0);
-    green <= video_enable ? COLSPC'({2{starlight}}) : COLSPC'(0);
-    blue  <= video_enable ? COLSPC'({2{starlight}}) : COLSPC'(0);
+  always_ff @(posedge pixel_clk) begin
+    red   <= beam_active ? COLSPC'({2{starlight}}) : COLSPC'(0);
+    green <= beam_active ? COLSPC'({2{starlight}}) : COLSPC'(0);
+    blue  <= beam_active ? COLSPC'({2{starlight}}) : COLSPC'(0);
   end
 endmodule

@@ -3,7 +3,8 @@
 // From "All You Need" by Chapterhouse released at Revision 2022 (with minor emendations)
 // Learn more at https://projectf.io/posts/sinescroll/
 
-`default_nettype none `timescale 1ns / 1ps
+`default_nettype none
+`timescale 1ns / 1ps
 
 module render_sinescroll #(
     parameter CORDW      = 16,   // signed coordinate width
@@ -14,15 +15,15 @@ module render_sinescroll #(
     parameter FB_WIDTH   = 320,  // framebuffer width in pixels
     parameter FB_HEIGHT  = 180   // framebuffer height in pixels
 ) (
-    input  wire logic               clk,      // clock
-    input  wire logic               rst,      // reset
-    input  wire logic               oe,       // output enable
-    input  wire logic               start,    // start control
+    input  wire logic               pixel_clk,  // clock
+    input  wire logic               rst,        // reset
+    input  wire logic               oe,         // output enable
+    input  wire logic               start,      // start control
     output logic signed [CORDW-1:0] x,
     y,  // drawing position
-    output logic                    pix,      // draw pixel at this position?
-    output logic                    drawing,  // drawing in progress
-    output logic                    done      // drawing is complete
+    output logic                    pix,        // draw pixel at this position?
+    output logic                    drawing,    // drawing in progress
+    output logic                    done        // drawing is complete
 );
 
   // sine table
@@ -56,7 +57,7 @@ module render_sinescroll #(
       .DEPTH (G_ROM_DEPTH),
       .INIT_F(GREET_FILE)
   ) greet_rom (
-      .clk,
+      .pixel_clk,
       .addr(greet_rom_addr),
       .data(greet_rom_data)
   );
@@ -87,7 +88,7 @@ module render_sinescroll #(
     DRAW,
     DONE
   } state;
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     draw_start <= 0;
     case (state)
       INIT: begin  // register coordinates and colour
@@ -158,7 +159,7 @@ module render_sinescroll #(
       .FONT_FILE(FONT_FILE),
       .LSB(FONT_LSB)
   ) draw_char_inst (
-      .clk,
+      .pixel_clk,
       .rst,
       .oe,
       .start(draw_start),

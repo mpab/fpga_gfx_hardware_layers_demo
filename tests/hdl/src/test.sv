@@ -2,12 +2,12 @@
 
 module test #(
     COORDSPC = 16,
-    COLSPC = 10
+    COLSPC   = 10
 ) (
     input logic clk,
     input logic reset,
-    output logic signals_valid,
-    output logic video_enable,
+    output logic vde,
+    output logic beam_active,
     output logic beam_at_zero,
     output logic h_sync,
     output logic v_sync,

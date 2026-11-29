@@ -2,15 +2,16 @@
 // (C)2022 Will Green, open source hardware released under the MIT License
 // Learn more at https://projectf.io
 
-`default_nettype none `timescale 1ns / 1ps
+`default_nettype none
+`timescale 1ns / 1ps
 
 module clut_simple #(
     parameter COLRW = 12,  // colour output width (bits)
     parameter CIDXW = 4,   // colour index width (bits)
     parameter F_PAL = ""   // init file for colour palette
 ) (
-    input  wire logic             clk_write,   // write clock
-    input  wire logic             clk_read,    // read clock
+    input  wire logic             write_clk,   // write clock
+    input  wire logic             read_clk,    // read clock
     input  wire logic             we,          // write enable
     input  wire logic [CIDXW-1:0] cidx_write,  // colour index to write
     input  wire logic [CIDXW-1:0] cidx_read,   // colour index to read
@@ -23,8 +24,8 @@ module clut_simple #(
       .DEPTH (2 ** CIDXW),
       .INIT_F(F_PAL)
   ) bram_clut (
-      .clk_write,
-      .clk_read,
+      .write_clk,
+      .read_clk,
       .we,
       .addr_write(cidx_write),
       .addr_read(cidx_read),

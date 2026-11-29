@@ -2,7 +2,8 @@
 // (C)2022 Will Green, open source hardware released under the MIT License
 // Learn more at https://projectf.io/posts/fpga-ad-astra/
 
-`default_nettype none `timescale 1ns / 1ps
+`default_nettype none
+`timescale 1ns / 1ps
 
 module demo_text #(
     parameter TXT_X = 64,
@@ -14,8 +15,8 @@ module demo_text #(
     parameter COORDSPC = 16,  // coordinate space (bits)
     parameter COLSPC = 10  // color space (bits)
 ) (
-    input wire clk,
-    input wire video_enable,
+    input wire pixel_clk,
+    input wire beam_active,
     input wire v_sync,
     input wire h_sync,
     input wire frame_start,
@@ -42,7 +43,7 @@ module demo_text #(
       .DEPTH (G_ROM_DEPTH),
       .INIT_F(GREET_FILE)
   ) greet_rom (
-      .clk (clk),
+      .pixel_clk(pixel_clk),
       .addr(greet_rom_addr),
       .data(greet_rom_data)
   );
@@ -50,7 +51,7 @@ module demo_text #(
   // greeting selector
   logic [ $clog2(TXT_PAUSE)-1:0] cnt_frm;  // frame counter
   logic [$clog2(GREET_MSGS)-1:0] greeting;  // greeting line chosen
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     if (frame_start) begin
       cnt_frm <= cnt_frm + 1;
       if (cnt_frm == TXT_PAUSE) begin
@@ -76,7 +77,7 @@ module demo_text #(
       .DEPTH (F_ROM_DEPTH),
       .INIT_F(FONT_FILE)
   ) font_rom (
-      .clk (clk),
+      .pixel_clk(pixel_clk),
       .addr(font_rom_addr),
       .data(font_rom_data)
   );
@@ -125,7 +126,7 @@ module demo_text #(
   integer i2;
   // load code point from greeting ROM
   logic [G_ROM_WIDTH-1:0] spr_cp[SPR_CNT];
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     for (i2 = 0; i2 < SPR_CNT; i2 = i2 + 1) begin
       /* verilator lint_off WIDTH */
       if (beam_x == SPR_DMA + i2 + 1) spr_cp[i2] <= greet_rom_data;  // wait 1
@@ -164,7 +165,7 @@ module demo_text #(
           .CORDW(COORDSPC),
           .ADDRW($clog2(FONT_HEIGHT))
       ) spr0 (
-          .clk(clk),
+          .pixel_clk(pixel_clk),
           .rst(0),
           .start(spr_start),
           .dma_avail(spr_fdma[m]),
@@ -197,7 +198,7 @@ module demo_text #(
 
   logic [11:0] font_colr;  // 12 bit colour (4-bit per channel)
   logic [15:0] cnt_line;
-  always_ff @(posedge clk) begin
+  always_ff @(posedge pixel_clk) begin
     if (line_start) begin
       if (beam_y == SLIN_1A || beam_y == SLIN_2A) begin
         cnt_line  <= LINE_CLR_REP;
@@ -224,9 +225,9 @@ module demo_text #(
   end
 
   // output
-  always_ff @(posedge clk) begin
-    red   <= video_enable && (spr_pix != 0) ? COLSPC'({2{red_spr}}) : COLSPC'(0);
-    green <= video_enable && (spr_pix != 0) ? COLSPC'({2{green_spr}}) : COLSPC'(0);
-    blue  <= video_enable && (spr_pix != 0) ? COLSPC'({2{blue_spr}}) : COLSPC'(0);
+  always_ff @(posedge pixel_clk) begin
+    red   <= beam_active && (spr_pix != 0) ? COLSPC'({2{red_spr}}) : COLSPC'(0);
+    green <= beam_active && (spr_pix != 0) ? COLSPC'({2{green_spr}}) : COLSPC'(0);
+    blue  <= beam_active && (spr_pix != 0) ? COLSPC'({2{blue_spr}}) : COLSPC'(0);
   end
 endmodule

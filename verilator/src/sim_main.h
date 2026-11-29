@@ -8,11 +8,25 @@ namespace sim {
 
 extern vluint64_t main_time; // Current simulation time
 
+inline void cycle(Vsim &hw) {
+  hw.pixel_clk = 0;
+  hw.eval();
+  hw.pixel_clk = 1;
+  hw.eval();
+}
+
+inline void reset(Vsim &hw) {
+  hw.pixel_rst_n = 0;
+  cycle(hw);
+  hw.pixel_rst_n = 1;
+}
+
 static inline int _main(int argc, char *argv[]) {
   Verilated::commandArgs(argc, argv);
 
   auto sdl = _sdl::SDL();
   auto hw = Vsim();
+  reset(hw);
 
   bool full_screen = false;
 
@@ -30,22 +44,12 @@ static inline int _main(int argc, char *argv[]) {
 
   int PREV_SDL_SCANCODE_S = 0;
 
-  hw.clk = 1;
-  hw.reset = 1;
-  hw.eval();
-  hw.clk = 0;
-  hw.reset = 0;
-  hw.eval();
-
   while (true) {
     ++main_time;
     // cycle the clock
-    hw.clk = 1;
-    hw.eval();
-    hw.clk = 0;
-    hw.eval();
+    cycle(hw);
 
-    if (hw.video_enable) {
+    if (hw.beam_active) {
       auto *p = &sdl.screenbuffer[hw.beam_y * _sdl::H_RES + hw.beam_x];
       p->a = 0xFF; // transparency
       p->b = hw.blue;
