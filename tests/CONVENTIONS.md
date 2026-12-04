@@ -53,55 +53,24 @@ tests/$PROJ/src/test.v
 
 The HDL test file must wrap the referenced application module. Do not copy the application module into the test source tree.
 
-Example HDL wrapper:
+Example wrapper:
 
 ```sv
 `timescale 1ns / 1ps
 
 module test (
-    input  logic pixel_clk,
-    input  logic pixel_rst,
-    output logic vde,
-    output logic de,
-    output logic beam_at_zero,
-    output logic h_sync,
-    output logic v_sync,
-    output logic h_blank,
-    output logic v_blank,
-    output logic frame_start,
-    output logic line_start,
-    output logic signed [globals_pkg::COORD_BITS-1:0] beam_x,
-    output logic signed [globals_pkg::COORD_BITS-1:0] beam_y,
-    output logic [globals_pkg::COLOR_BITS-1:0] red,
-    output logic [globals_pkg::COLOR_BITS-1:0] green,
-    output logic [globals_pkg::COLOR_BITS-1:0] blue
-);
-  import globals_pkg::*;
-
-  video_timing_signals vts (.*);
-  video_source vs (.*);
-
-endmodule
-```
-
-Example MiSTer wrapper:
-
-```sv
-`timescale 1ns / 1ps
-
-module test (
-    input logic clk,
-    input logic reset,
-    input logic scandouble,
+    input  logic clk,
+    input  logic reset,
+    input  logic pal,
+    input  logic scandouble,
+    input  logic [1:0] buttons,
     output logic ce_pix,
     output logic hvcnt_atzero,
-    output reg HBlank,
-    output reg HSync,
-    output reg VBlank,
-    output reg VSync,
-    output logic [globals_pkg::COLOR_BITS-1:0] red,
-    output logic [globals_pkg::COLOR_BITS-1:0] green,
-    output logic [globals_pkg::COLOR_BITS-1:0] blue
+    output logic HBlank,
+    output logic HSync,
+    output logic VBlank,
+    output logic VSync,
+    output logic [3*globals_pkg::COLOR_BITS-1:0] rgb_data
 );
   import globals_pkg::*;
 
@@ -133,7 +102,7 @@ Implicit matching is preferred because any name or type variance is trapped at c
 Use explicit port connections only where the wrapper must adapt across domains, i.e. where the referenced module’s port names differ from the wrapper’s names:
 
 ```sv
-video_timing_signals_registered vts (
+video_timing_signals vts (
     .*,
     .beam_at_zero(hvcnt_atzero)
 );
@@ -160,7 +129,7 @@ The runner should:
 1. Set wrapper inputs.
 2. Call `hw.eval()`.
 3. Read wrapper outputs.
-4. Support useful command-line options such as `--ticks`, `--reset`, and `--scandouble`.
+4. Support useful command-line options such as `--ticks`, `--scandouble`, and `--beam`.
 
 Generated top-module names must match the wrapper name. If the wrapper module is `test`, Verilator generates `Vtest`.
 
@@ -180,7 +149,7 @@ The HDL wrapper, such as `tests/$PROJ/src/test.sv`, wraps the application module
 
 The C++ runner, such as `tests/$PROJ/src/test.cpp`, is a thin forwarding driver. It:
 
-- Sets wrapper inputs from command-line arguments such as `--ticks`, `--reset`, and `--scandouble`.
+- Sets wrapper inputs from command-line arguments such as `--res`, `--pattern`, and `--ticks`.
 - Calls `hw.eval()` to advance the wrapper model.
 - Prints raw model output rows in a fixed field order.
 - Optionally prints the reset state with `--reset`.
@@ -190,7 +159,7 @@ The C++ runner does not load expected data, decide PASS/FAIL, or contain test po
 The Python driver, such as `tests/$PROJ/src/test.py`, owns the test configuration and validation. It:
 
 - Loads expected configuration from CSV files under `tests/$PROJ/test_data/`.
-- Groups sample rows by reset/scandouble state, e.g. `(reset, scandouble)`.
+- Groups sample rows by resolution and pattern, e.g. `(res_sel, pattern_sel)`.
 - Invokes `test.exe` with the required tick list for each group.
 - Compares the returned model fields against the expected fields.
 - Checks reset-state rows separately.
@@ -205,7 +174,7 @@ tests/$PROJ/test_data/expected_samples.csv
 tests/$PROJ/test_data/expected_reset.csv
 ```
 
-These CSV files are source configuration, not generated build artifacts. Each sample should include the selector values, the tick, and the wrapper output fields being checked. A useful sample set is about ten ticks per `(reset, scandouble)` combination, including signal transition ticks and at least one pattern-specific tick.
+These CSV files are source configuration, not generated build artifacts. Each sample should include the selector values, the tick, and the wrapper output fields being checked. A useful sample set is about ten ticks per `(res_sel, pattern_sel)` combination, including signal transition ticks and at least one pattern-specific tick.
 
 The separation of responsibilities is deliberate:
 
@@ -248,11 +217,7 @@ The Makefile should provide targets such as:
 ```make
 all: test
 test: test.exe
-```
 
-and:
-
-```make
 clean:
     rm -rf $(OBJ_DIR)
 
@@ -260,4 +225,98 @@ run: test
     python3 $(TEST_SRC_PATH)test.py $(TEST_DATA_PATH)
 ```
 
-`.PHONY: all clean` is useful to avoid treating `all` and `clean` as file targets.
+The generated executable is:
+
+```text
+out/tests/$PROJ/test.exe
+```
+
+The Python driver also writes a Markdown results report:
+
+```text
+out/tests/$PROJ/results.md
+```
+
+## Build commands
+
+From the `tests/` directory:
+
+```sh
+make -C hdl
+make -C mister
+```
+
+From the project root:
+
+```sh
+make -C tests/hdl
+make -C tests/mister
+```
+
+Run targets:
+
+```sh
+make -C tests/mister run
+```
+
+or directly:
+
+```sh
+out/tests/mister/test.exe
+```
+
+The direct executable prints raw model output. It does not load expected configuration or perform PASS/FAIL validation. Use the `run` target for validation:
+
+```sh
+make -C tests/hdl run
+make -C tests/mister run
+```
+
+## SystemVerilog versus Verilog
+
+Use `.sv` for SystemVerilog test wrappers.
+
+Use `.v` for Verilog test sources.
+
+The Makefile rule `%.mk: $(TEST_SRC_PATH)%.sv` assumes a `.sv` source. If the test source is `.v`, adapt the rule to match `.v`, for example:
+
+```make
+%.mk: $(TEST_SRC_PATH)%.v
+```
+
+The extension should match the language actually used by the source.
+
+## Build artifacts
+
+Generated test artifacts must not be created inside the test source tree:
+
+```text
+tests/$PROJ
+tests/$PROJ/src
+```
+
+Do not create `obj_dir`, `test.exe`, generated `.mk` files, or Verilator build products there.
+
+Generated artifacts belong under:
+
+```text
+out/tests/$PROJ
+```
+
+`out/` is git-ignored and must not be committed. If output is kept inside the repository working tree, it must remain excluded from tracked repository content.
+
+`make clean` should remove:
+
+```text
+out/tests/$PROJ
+```
+
+Do not commit generated build artifacts.
+
+## Warnings
+
+Verilator may warn about missing timescales when the wrapper has a timescale and the referenced module does not. This is not a test failure if warnings are made non-fatal:
+
+```make
+VFLAGS = -O3 --x-assign fast --x-initial fast --noassert -Wno-fatal
+```

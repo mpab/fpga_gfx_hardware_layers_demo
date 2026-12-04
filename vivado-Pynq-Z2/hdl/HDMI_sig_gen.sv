@@ -1,9 +1,7 @@
 `timescale 1ns / 1ps
 
 // generates pixel_clk and tmds_clk from sys_125M_clk
-module hdmi_sig_gen #(
-    COORDSPC = 16  // coordinate space (bits)
-) (
+module hdmi_sig_gen (
     input  wire  sys_125M_clk,  // 125MHz
     output logic pixel_clk,
     output logic tmds_clk

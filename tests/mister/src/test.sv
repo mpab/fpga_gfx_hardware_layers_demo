@@ -1,9 +1,6 @@
 `timescale 1ns / 1ps
 
-module test #(
-    int COORDSPC = 16,
-    int COLSPC   = 10
-) (
+module test (
     input clk,
     input reset,
 
@@ -19,10 +16,10 @@ module test #(
     output reg VBlank,
     output reg VSync,
 
-    output [COLSPC-1:0] red,
-    output [COLSPC-1:0] green,
-    output [COLSPC-1:0] blue
+    output [globals_pkg::COLOR_BITS-1:0] red,
+    output [globals_pkg::COLOR_BITS-1:0] green,
+    output [globals_pkg::COLOR_BITS-1:0] blue
 );
-
+  import globals_pkg::*;
   mycore u_mycore (.*);
 endmodule

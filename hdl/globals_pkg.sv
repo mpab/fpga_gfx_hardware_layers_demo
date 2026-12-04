@@ -13,4 +13,6 @@ package globals_pkg;
   } video_mode_e;
   localparam int COORD_BITS = 16;
   localparam int COLOR_BITS = 10;
+  localparam logic [5:0] CHAN_x1_BITS = 6'd4;  // one colour channel width (bits)
+  localparam logic [5:0] CHAN_x3_BITS = 6'(3 * CHAN_x1_BITS);  // three colour channels (bits)
 endpackage

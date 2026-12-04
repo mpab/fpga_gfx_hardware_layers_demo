@@ -3,15 +3,14 @@
 // (c) fpga4fun.com & KNJN LLC 2013
 // refactored/updated for vivado 2023.x mpab
 
-module tmds_encoder #(
-    COLSPC = 10  // color space (bits)
-) (
+module tmds_encoder (
     input wire pixel_clk,
     input wire [7:0] VD,  // video data (red, green or blue)
     input wire [1:0] CD,  // control data
     input wire VDE,  // video data enable, to choose between CD (when VDE=0) and VD (when VDE=1)
-    output logic [COLSPC-1:0] TMDS
+    output logic [globals_pkg::COORD_BITS-1:0] TMDS
 );
+  import globals_pkg::*;
   wire [3:0] Nb1s = VD[0] + VD[1] + VD[2] + VD[3] + VD[4] + VD[5] + VD[6] + VD[7];
   wire XNOR = (Nb1s > 4'd4) || (Nb1s == 4'd4 && VD[0] == 1'b0);
   wire [8:0] q_m = {~XNOR, q_m[6:0] ^ VD[7:1] ^ {7{XNOR}}, VD[0]};
@@ -22,8 +21,8 @@ module tmds_encoder #(
   wire invert_q_m = (balance == 0 || balance_acc == 0) ? ~q_m[8] : balance_sign_eq;
   wire [3:0] balance_acc_inc = balance - ({q_m[8] ^ ~balance_sign_eq} & ~(balance==0 || balance_acc==0));
   wire [3:0] balance_acc_new = invert_q_m ? balance_acc-balance_acc_inc : balance_acc+balance_acc_inc;
-  wire [COLSPC-1:0] TMDS_data = {invert_q_m, q_m[8], q_m[7:0] ^ {8{invert_q_m}}};
-  wire [COLSPC-1:0] TMDS_code = CD[1] ? (CD[0] ? 10'b1010101011 : 10'b0101010100) : (CD[0] ? 10'b0010101011 : 10'b1101010100);
+  wire [globals_pkg::COORD_BITS-1:0] TMDS_data = {invert_q_m, q_m[8], q_m[7:0] ^ {8{invert_q_m}}};
+  wire [globals_pkg::COORD_BITS-1:0] TMDS_code = CD[1] ? (CD[0] ? 10'b1010101011 : 10'b0101010100) : (CD[0] ? 10'b0010101011 : 10'b1101010100);
 
   always_ff @(posedge pixel_clk) begin
     TMDS <= VDE ? TMDS_data : TMDS_code;

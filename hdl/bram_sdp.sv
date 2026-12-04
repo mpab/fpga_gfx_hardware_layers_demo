@@ -6,10 +6,11 @@
 `timescale 1ns / 1ps
 
 module bram_sdp #(
-    parameter WIDTH  = 8,
-    parameter DEPTH  = 256,
-    parameter INIT_F = "",
-    parameter ADDRW  = $clog2(DEPTH)
+    parameter logic [5:0] WIDTH = 6'd8,
+    parameter logic [15:0] DEPTH = 16'd256,
+    parameter logic [0:0] INIT_PAL = 1'd0,
+    parameter string INIT_F = "",
+    parameter integer ADDRW = $clog2(DEPTH)
 ) (
     input  wire logic             write_clk,   // write clock (port a)
     input  wire logic             read_clk,    // read clock (port b)
@@ -19,13 +20,12 @@ module bram_sdp #(
     input  wire logic [WIDTH-1:0] data_in,     // data in (port a)
     output logic      [WIDTH-1:0] data_out     // data out (port b)
 );
-
   logic [WIDTH-1:0] memory[DEPTH];
 
   initial begin
-    if (INIT_F != 0) begin
+    if (INIT_PAL) begin
       $display("Load init file '%s' into bram_sdp.", INIT_F);
-      $readmemh(INIT_F, memory);
+      $readmemh("sweetie16_4b_0.mem", memory);
     end
   end
 

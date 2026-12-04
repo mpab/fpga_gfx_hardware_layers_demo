@@ -94,8 +94,8 @@ set bCheckIPs 1
 if { $bCheckIPs == 1 } {
    set list_check_ips "\ 
 xilinx.com:ip:clk_wiz:6.0\
-xilinx.com:ip:processing_system7:5.5\
 xilinx.com:ip:proc_sys_reset:5.0\
+xilinx.com:ip:processing_system7:5.5\
 "
 
    set list_ips_missing ""
@@ -190,22 +190,11 @@ proc create_root_design { parentCell } {
 
 
   # Create ports
-  set hdmi_tx_d_p [ create_bd_port -dir O -from 2 -to 0 hdmi_tx_d_p ]
-  set hdmi_tx_d_n [ create_bd_port -dir O -from 2 -to 0 hdmi_tx_d_n ]
-  set hdmi_tx_clk_p [ create_bd_port -dir O -type clk hdmi_tx_clk_p ]
   set hdmi_tx_clk_n [ create_bd_port -dir O -type clk hdmi_tx_clk_n ]
+  set hdmi_tx_clk_p [ create_bd_port -dir O -type clk hdmi_tx_clk_p ]
+  set hdmi_tx_d_n [ create_bd_port -dir O -from 2 -to 0 hdmi_tx_d_n ]
+  set hdmi_tx_d_p [ create_bd_port -dir O -from 2 -to 0 hdmi_tx_d_p ]
 
-  # Create instance: top_hdmi_0, and set properties
-  set block_name top_hdmi_
-  set block_cell_name top_hdmi_0
-  if { [catch {set top_hdmi_0 [create_bd_cell -type module -reference $block_name $block_cell_name] } errmsg] } {
-     catch {common::send_gid_msg -ssname BD::TCL -id 2095 -severity "ERROR" "Unable to add referenced block <$block_name>. Please add the files for ${block_name}'s definition into the project."}
-     return 1
-   } elseif { $top_hdmi_0 eq "" } {
-     catch {common::send_gid_msg -ssname BD::TCL -id 2096 -severity "ERROR" "Unable to referenced block <$block_name>. Please add the files for ${block_name}'s definition into the project."}
-     return 1
-   }
-  
   # Create instance: clk_wiz_0, and set properties
   set clk_wiz_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:clk_wiz:6.0 clk_wiz_0 ]
   set_property -dict [list \
@@ -218,6 +207,9 @@ proc create_root_design { parentCell } {
     CONFIG.RESET_TYPE {ACTIVE_LOW} \
   ] $clk_wiz_0
 
+
+  # Create instance: proc_sys_reset_0, and set properties
+  set proc_sys_reset_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset:5.0 proc_sys_reset_0 ]
 
   # Create instance: processing_system7_0, and set properties
   set processing_system7_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:processing_system7:5.5 processing_system7_0 ]
@@ -580,7 +572,7 @@ proc create_root_design { parentCell } {
     CONFIG.PCW_PACKAGE_NAME {clg400} \
     CONFIG.PCW_PCAP_PERIPHERAL_CLKSRC {IO PLL} \
     CONFIG.PCW_PCAP_PERIPHERAL_FREQMHZ {200} \
-    CONFIG.PCW_PERIPHERAL_BOARD_PRESET {None} \
+    CONFIG.PCW_PERIPHERAL_BOARD_PRESET {part0} \
     CONFIG.PCW_PLL_BYPASSMODE_ENABLE {0} \
     CONFIG.PCW_PRESET_BANK0_VOLTAGE {LVCMOS 3.3V} \
     CONFIG.PCW_PRESET_BANK1_VOLTAGE {LVCMOS 1.8V} \
@@ -748,21 +740,30 @@ proc create_root_design { parentCell } {
   ] $processing_system7_0
 
 
-  # Create instance: proc_sys_reset_0, and set properties
-  set proc_sys_reset_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset:5.0 proc_sys_reset_0 ]
-
+  # Create instance: top_hdmi_0, and set properties
+  set block_name top_hdmi_
+  set block_cell_name top_hdmi_0
+  if { [catch {set top_hdmi_0 [create_bd_cell -type module -reference $block_name $block_cell_name] } errmsg] } {
+     catch {common::send_gid_msg -ssname BD::TCL -id 2095 -severity "ERROR" "Unable to add referenced block <$block_name>. Please add the files for ${block_name}'s definition into the project."}
+     return 1
+   } elseif { $top_hdmi_0 eq "" } {
+     catch {common::send_gid_msg -ssname BD::TCL -id 2096 -severity "ERROR" "Unable to referenced block <$block_name>. Please add the files for ${block_name}'s definition into the project."}
+     return 1
+   }
+  
   # Create interface connections
   connect_bd_intf_net -intf_net processing_system7_0_DDR [get_bd_intf_ports DDR] [get_bd_intf_pins processing_system7_0/DDR]
   connect_bd_intf_net -intf_net processing_system7_0_FIXED_IO [get_bd_intf_ports FIXED_IO] [get_bd_intf_pins processing_system7_0/FIXED_IO]
 
   # Create port connections
   connect_bd_net -net clk_wiz_0_sys_125M_clk [get_bd_pins clk_wiz_0/sys_125M_clk] [get_bd_pins top_hdmi_0/sys_125M_clk]
-  connect_bd_net -net processing_system7_0_FCLK_CLK0 [get_bd_pins processing_system7_0/FCLK_CLK0] [get_bd_pins clk_wiz_0/clk_in1] [get_bd_pins proc_sys_reset_0/slowest_sync_clk]
-  connect_bd_net -net processing_system7_0_FCLK_RESET0_N [get_bd_pins processing_system7_0/FCLK_RESET0_N] [get_bd_pins clk_wiz_0/resetn] [get_bd_pins proc_sys_reset_0/ext_reset_in] [get_bd_pins top_hdmi_0/sys_rst_n]
-  connect_bd_net -net top_hdmi_0_hdmi_tx_clk_n [get_bd_pins top_hdmi_0/hdmi_tx_clk_n] [get_bd_ports hdmi_tx_clk_n]
-  connect_bd_net -net top_hdmi_0_hdmi_tx_clk_p [get_bd_pins top_hdmi_0/hdmi_tx_clk_p] [get_bd_ports hdmi_tx_clk_p]
-  connect_bd_net -net top_hdmi_0_hdmi_tx_d_n [get_bd_pins top_hdmi_0/hdmi_tx_d_n] [get_bd_ports hdmi_tx_d_n]
-  connect_bd_net -net top_hdmi_0_hdmi_tx_d_p [get_bd_pins top_hdmi_0/hdmi_tx_d_p] [get_bd_ports hdmi_tx_d_p]
+  connect_bd_net -net proc_sys_reset_0_peripheral_reset [get_bd_pins proc_sys_reset_0/peripheral_reset] [get_bd_pins top_hdmi_0/sys_rst]
+  connect_bd_net -net processing_system7_0_FCLK_CLK0 [get_bd_pins clk_wiz_0/clk_in1] [get_bd_pins proc_sys_reset_0/slowest_sync_clk] [get_bd_pins processing_system7_0/FCLK_CLK0]
+  connect_bd_net -net processing_system7_0_FCLK_RESET0_N [get_bd_pins clk_wiz_0/resetn] [get_bd_pins proc_sys_reset_0/ext_reset_in] [get_bd_pins processing_system7_0/FCLK_RESET0_N]
+  connect_bd_net -net top_hdmi_0_hdmi_tx_clk_n [get_bd_ports hdmi_tx_clk_n] [get_bd_pins top_hdmi_0/hdmi_tx_clk_n]
+  connect_bd_net -net top_hdmi_0_hdmi_tx_clk_p [get_bd_ports hdmi_tx_clk_p] [get_bd_pins top_hdmi_0/hdmi_tx_clk_p]
+  connect_bd_net -net top_hdmi_0_hdmi_tx_d_n [get_bd_ports hdmi_tx_d_n] [get_bd_pins top_hdmi_0/hdmi_tx_d_n]
+  connect_bd_net -net top_hdmi_0_hdmi_tx_d_p [get_bd_ports hdmi_tx_d_p] [get_bd_pins top_hdmi_0/hdmi_tx_d_p]
 
   # Create address segments
 

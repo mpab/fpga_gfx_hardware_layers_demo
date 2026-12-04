@@ -4,10 +4,7 @@
 * adapter to application rtl
 */
 
-module mycore #(
-    parameter int COORDSPC = 16,
-    parameter int COLSPC   = 10
-) (
+module mycore (
     input clk,
     input reset,
 
@@ -15,6 +12,8 @@ module mycore #(
     input scandouble,
     input [1:0] buttons,
 
+    // ce_pix is CE_PIXEL, the video-valid/enabled signal.  It is supplied by
+    // vts.vde below; it is not a toggled half-rate clock.
     output reg ce_pix,
     output     hvcnt_atzero,
 
@@ -23,31 +22,29 @@ module mycore #(
     output reg VBlank,
     output reg VSync,
 
-    output [COLSPC-1:0] red,
-    output [COLSPC-1:0] green,
-    output [COLSPC-1:0] blue
+    output [COLOR_BITS-1:0] red,
+    output [COLOR_BITS-1:0] green,
+    output [COLOR_BITS-1:0] blue
 );
+  import globals_pkg::*;
 
   logic beam_active, frame_start, line_start;
-  logic [COORDSPC-1:0] beam_x;
-  logic [COORDSPC-1:0] beam_y;
+  logic [globals_pkg::COORD_BITS-1:0] beam_x;
+  logic [globals_pkg::COORD_BITS-1:0] beam_y;
   logic [1:0] res_sel;
   logic [1:0] demo_sel;
   logic user_button;
   assign user_button = buttons[1];
 
   logic pixel_clk;
-  // A real pixel clock signal: full sys-clock rate for forced scandoubler,
-  // half rate otherwise. ce_pix remains the CE_PIXEL enable signal.
-  assign pixel_clk = scandouble ? clk : ce_pix;
+  // pixel_clk is the real video/pixel clock. It must be the framework clock,
+  // not CE_PIXEL.  scandouble is a display-mode flag, not a clock selector.
+  assign pixel_clk = clk;
 
-  // Advance the pixel clock even while reset is held.  The reset-release logic
-  // in reference-top.sv depends on the zero beam signal from vts, which can
-  // only be produced if pixel_clk is ticking during reset.
-  always_ff @(posedge clk) begin
-    if (scandouble) ce_pix <= 1;
-    else ce_pix <= ~ce_pix;
-  end
+  // localparam [1:0] RES_DEFAULT = RES_1280x720_60;
+  // always_ff @(posedge clk or posedge reset) begin
+  //   if (reset) res_sel <= RES_DEFAULT;
+  // end
 
   // cycle thru patterns
   always_ff @(posedge user_button) begin
@@ -58,6 +55,7 @@ module mycore #(
       .pixel_clk(pixel_clk),
       .pixel_rst_n(~reset),
       .res_sel(res_sel),
+      .vde(ce_pix),
       .h_sync(HSync),
       .v_sync(VSync),
       .h_blank(HBlank),

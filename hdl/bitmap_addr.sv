@@ -9,21 +9,21 @@
 // NB. doesn't handle coordinate wrapping using offsets
 
 module bitmap_addr #(
-    parameter CORDW = 16,  // signed coordinate width (bits)
-    parameter ADDRW = 24   // address width (bits)
+    parameter integer ADDRW = 24  // address width (bits)
 ) (
-    input  wire logic                    pixel_clk,  // clock
-    input  wire logic signed [CORDW-1:0] bmpw,       // bitmap width
-    input  wire logic signed [CORDW-1:0] bmph,       // bitmap height
-    input  wire logic signed [CORDW-1:0] x,          // horizontal pixel coordinate
-    input  wire logic signed [CORDW-1:0] y,          // vertical pixel coordinate
-    input  wire logic signed [CORDW-1:0] offx,       // horizontal offset
-    input  wire logic signed [CORDW-1:0] offy,       // vertical offset
-    output logic             [ADDRW-1:0] addr,       // pixel memory address
-    output logic                         clip        // pixel coordinate outside bitmap
+    input wire logic pixel_clk,  // clock
+    input wire logic signed [globals_pkg::COORD_BITS-1:0] bmpw,  // bitmap width
+    input wire logic signed [globals_pkg::COORD_BITS-1:0] bmph,  // bitmap height
+    input wire logic signed [globals_pkg::COORD_BITS-1:0] x,  // horizontal pixel coordinate
+    input wire logic signed [globals_pkg::COORD_BITS-1:0] y,  // vertical pixel coordinate
+    input wire logic signed [globals_pkg::COORD_BITS-1:0] offx,  // horizontal offset
+    input wire logic signed [globals_pkg::COORD_BITS-1:0] offy,  // vertical offset
+    output logic [ADDRW-1:0] addr,  // pixel memory address
+    output logic clip  // pixel coordinate outside bitmap
 );
+  import globals_pkg::*;
 
-  logic signed [CORDW-1:0] addr_y1, addr_x1, addr_x2;
+  logic signed [globals_pkg::COORD_BITS-1:0] addr_y1, addr_x1, addr_x2;
   logic [ADDRW-1:0] addr_mul;
   logic clip_t1;  // clip check temporary
 

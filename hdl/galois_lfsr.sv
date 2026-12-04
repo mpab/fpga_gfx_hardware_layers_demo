@@ -8,8 +8,8 @@
 // NB. Ensure reset is asserted for one or more cycles before enable
 
 module galois_lfsr #(
-    parameter LEN  = 8,           // shift register length
-    parameter TAPS = 8'b10111000  // XOR taps
+    parameter logic [20:0] LEN  = 21'd8,   // shift register length
+    parameter logic [20:0] TAPS = 21'd184  // XOR taps
 ) (
     input  wire logic           pixel_clk,  // clock
     input  wire logic           rst,        // reset

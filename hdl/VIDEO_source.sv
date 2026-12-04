@@ -1,47 +1,40 @@
 `timescale 1ns / 1ps
 
-module video_source #(
-    COORDSPC = 16,  // coordinate space (bits)
-    COLSPC   = 10   // color space (bits)
-) (
-    input  wire                       pixel_clk,
-    input  wire                       pixel_rst_n,
-    input  logic       [         1:0] res_sel,
-    input  logic       [         1:0] demo_sel,
-    input  wire                       beam_active,
-    input  wire                       v_sync,
-    input  wire                       h_sync,
-    input  wire                       frame_start,
-    input  wire                       line_start,
-    input  wire signed [COORDSPC-1:0] beam_x,
-    input  wire signed [COORDSPC-1:0] beam_y,
-    output logic       [  COLSPC-1:0] red,
-    output logic       [  COLSPC-1:0] green,
-    output logic       [  COLSPC-1:0] blue
+module video_source (
+    input  wire                                      pixel_clk,
+    input  wire                                      pixel_rst_n,
+    input  wire        [                        1:0] res_sel,
+    input  wire        [                        1:0] demo_sel,
+    input  wire                                      beam_active,
+    input  wire                                      v_sync,
+    input  wire                                      h_sync,
+    input  wire                                      frame_start,
+    input  wire                                      line_start,
+    input  wire signed [globals_pkg::COORD_BITS-1:0] beam_x,
+    input  wire signed [globals_pkg::COORD_BITS-1:0] beam_y,
+    output logic       [globals_pkg::COLOR_BITS-1:0] red,
+    output logic       [globals_pkg::COLOR_BITS-1:0] green,
+    output logic       [globals_pkg::COLOR_BITS-1:0] blue
 );
-  logic [COLSPC-1:0] st_red, st_green, st_blue;
-  demo_stars #(
-      .COORDSPC(COORDSPC),
-      .COLSPC  (COLSPC)
-  ) stars (
+  import globals_pkg::*;
+
+  logic [globals_pkg::COLOR_BITS-1:0] st_red, st_green, st_blue;
+  demo_stars stars (
       .red  (st_red),
       .green(st_green),
       .blue (st_blue),
       .*
   );
 
-  logic [COLSPC-1:0] rb_red, rb_green, rb_blue;
-  demo_rasterbars #(
-      .COORDSPC(COORDSPC),
-      .COLSPC  (COLSPC)
-  ) bars (
+  logic [globals_pkg::COLOR_BITS-1:0] rb_red, rb_green, rb_blue;
+  demo_rasterbars bars (
       .red  (rb_red),
       .green(rb_green),
       .blue (rb_blue),
       .*
   );
 
-  // logic [COLSPC-1:0] te_red, te_green, te_blue;
+  // logic [globals_pkg::COLOR_BITS-1:0] te_red, te_green, te_blue;
   // demo_text text (
   //     .red  (te_red),
   //     .green(te_green),
@@ -49,10 +42,8 @@ module video_source #(
   //     .*
   // );
 
-  logic [COLSPC-1:0] te1_red, te1_green, te1_blue;
+  logic [globals_pkg::COLOR_BITS-1:0] te1_red, te1_green, te1_blue;
   demo_text #(
-      .COORDSPC(COORDSPC),
-      .COLSPC(COLSPC),
       .TXT_X(32),
       .TXT_L1Y(64),
       .TXT_L2Y(160),
@@ -66,10 +57,8 @@ module video_source #(
       .*
   );
 
-  logic [COLSPC-1:0] te2_red, te2_green, te2_blue;
+  logic [globals_pkg::COLOR_BITS-1:0] te2_red, te2_green, te2_blue;
   demo_text #(
-      .COORDSPC(COORDSPC),
-      .COLSPC(COLSPC),
       .TXT_X(352),
       .TXT_L1Y(64),
       .TXT_L2Y(160),
@@ -83,10 +72,8 @@ module video_source #(
       .*
   );
 
-  logic [COLSPC-1:0] te3_red, te3_green, te3_blue;
+  logic [globals_pkg::COLOR_BITS-1:0] te3_red, te3_green, te3_blue;
   demo_text #(
-      .COORDSPC(COORDSPC),
-      .COLSPC(COLSPC),
       .TXT_X(32),
       .TXT_L1Y(304),
       .TXT_L2Y(400),
@@ -100,10 +87,8 @@ module video_source #(
       .*
   );
 
-  logic [COLSPC-1:0] te4_red, te4_green, te4_blue;
+  logic [globals_pkg::COLOR_BITS-1:0] te4_red, te4_green, te4_blue;
   demo_text #(
-      .COORDSPC(COORDSPC),
-      .COLSPC(COLSPC),
       .TXT_X(352),
       .TXT_L1Y(304),
       .TXT_L2Y(400),
@@ -117,11 +102,8 @@ module video_source #(
       .*
   );
 
-  logic [COLSPC-1:0] ss_red, ss_green, ss_blue;
-  demo_sinescroll #(
-      .COORDSPC(COORDSPC),
-      .COLSPC  (COLSPC)
-  ) sinescroll (
+  logic [globals_pkg::COLOR_BITS-1:0] ss_red, ss_green, ss_blue;
+  demo_sinescroll sinescroll (
       .red  (ss_red),
       .green(ss_green),
       .blue (ss_blue),

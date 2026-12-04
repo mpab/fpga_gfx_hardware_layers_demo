@@ -24,10 +24,12 @@ inline void reset(Vsim &hw) {
 static inline int _main(int argc, char *argv[]) {
   Verilated::commandArgs(argc, argv);
 
-  auto sdl = _sdl::SDL();
   auto hw = Vsim();
   reset(hw);
 
+  SDL_Log("hw.h_res=%d, hw.v_res=%d\n", hw.h_res, hw.v_res);
+  SDL_Log("hw.h_total=%d, hw.v_total=%d\n", hw.h_total, hw.v_total);
+  auto sdl = _sdl::SDL(hw.h_res, hw.v_res);
   bool full_screen = false;
 
   const Uint8 *keyb_state = (Uint8 *)SDL_GetKeyboardState(NULL);
@@ -50,7 +52,7 @@ static inline int _main(int argc, char *argv[]) {
     cycle(hw);
 
     if (hw.beam_active) {
-      auto *p = &sdl.screenbuffer[hw.beam_y * _sdl::H_RES + hw.beam_x];
+      auto *p = &sdl.screenbuffer[hw.beam_y * hw.h_res + hw.beam_x];
       p->a = 0xFF; // transparency
       p->b = hw.blue;
       p->g = hw.green;

@@ -6,11 +6,11 @@
 `timescale 1ns / 1ps
 
 module starfield #(
-    parameter H = 800,
-    parameter V = 525,
-    parameter INC = -1,
-    parameter SEED = 21'h1FFFFF,
-    parameter MASK = 21'hFFF
+    parameter integer H = 800,
+    parameter integer V = 525,
+    parameter integer INC = -1,
+    parameter logic [20:0] SEED = 21'h1FFFFF,
+    parameter logic [20:0] MASK = 21'hFFF
 ) (
     input  wire logic       pixel_clk,  // clock
     input  wire logic       en,         // enable
@@ -19,7 +19,7 @@ module starfield #(
     output logic      [7:0] sf_star     // star brightness
 );
 
-  localparam RST_CNT = H * V + INC - 1;  // counter starts at zero, so sub 1
+  localparam integer RST_CNT = H * V + INC - 1;  // counter starts at zero, so sub 1
   logic [20:0] sf_reg, sf_cnt;
 
   always_ff @(posedge pixel_clk) begin
@@ -39,7 +39,7 @@ module starfield #(
   end
 
   galois_lfsr #(
-      .LEN (21),
+      .LEN (21'd21),
       .TAPS(21'b101000000000000000000)
   ) lsfr_sf (
       .pixel_clk,

@@ -5,7 +5,7 @@
 # Exit status is non-zero if any checked HDL source fails a rule.
 set -u
 
-MB_APP_ROOT="$(dirname "$(realpath "${BASH_SOURCE[0]}")")/"
+MB_APP_ROOT="$(dirname $(dirname $(realpath ${BASH_SOURCE[0]})))/"
 cd "$MB_APP_ROOT" || exit 1
 
 # Files intentionally excluded from mechanical HDL checks.

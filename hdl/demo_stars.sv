@@ -1,20 +1,17 @@
 `timescale 1ns / 1ps
 
-module demo_stars #(
-    parameter COORDSPC = 16,  // coordinate space (bits)
-    parameter COLSPC   = 10   // color space (bits)
-) (
+module demo_stars (
     input wire pixel_clk,
     input wire beam_active,
     input wire v_sync,
     input wire h_sync,
     input wire frame_start,
     input wire line_start,
-    input wire signed [COORDSPC-1:0] beam_x,
-    input wire signed [COORDSPC-1:0] beam_y,
-    output logic [COLSPC-1:0] red,
-    output logic [COLSPC-1:0] green,
-    output logic [COLSPC-1:0] blue
+    input wire signed [globals_pkg::COORD_BITS-1:0] beam_x,
+    input wire signed [globals_pkg::COORD_BITS-1:0] beam_y,
+    output logic [globals_pkg::COLOR_BITS-1:0] red,
+    output logic [globals_pkg::COLOR_BITS-1:0] green,
+    output logic [globals_pkg::COLOR_BITS-1:0] blue
 );
   // starfields
   logic sf1_on, sf2_on, sf3_on;
@@ -65,8 +62,8 @@ module demo_stars #(
 
   // VGA output
   always_ff @(posedge pixel_clk) begin
-    red   <= beam_active ? COLSPC'({2{starlight}}) : COLSPC'(0);
-    green <= beam_active ? COLSPC'({2{starlight}}) : COLSPC'(0);
-    blue  <= beam_active ? COLSPC'({2{starlight}}) : COLSPC'(0);
+    red   <= beam_active ? globals_pkg::COLOR_BITS'({2{starlight}}) : globals_pkg::COLOR_BITS'(0);
+    green <= beam_active ? globals_pkg::COLOR_BITS'({2{starlight}}) : globals_pkg::COLOR_BITS'(0);
+    blue  <= beam_active ? globals_pkg::COLOR_BITS'({2{starlight}}) : globals_pkg::COLOR_BITS'(0);
   end
 endmodule

@@ -65,15 +65,15 @@ int main(int argc, char** argv) {
     VerilatedContext contextp;
     Vtest hw(&contextp, "TOP");
 
-    hw.clk = 0;
-    hw.reset = 0;
+    hw.pixel_clk = 0;
+    hw.pixel_rst_n = 1;
     hw.eval();
 
     if (reset) {
-        hw.reset = 1;
+        hw.pixel_rst_n = 0;
         hw.eval();
         print_row(-1, hw);
-        hw.reset = 0;
+        hw.pixel_rst_n = 1;
         hw.eval();
     }
 
@@ -83,9 +83,9 @@ int main(int argc, char** argv) {
     std::size_t next = 0;
 
     for (long long n = 0; n <= max_tick; ++n) {
-        hw.clk = 0;
+        hw.pixel_clk = 0;
         hw.eval();
-        hw.clk = 1;
+        hw.pixel_clk = 1;
         hw.eval();
 
         while (next < ticks.size() && ticks[next] == n) {

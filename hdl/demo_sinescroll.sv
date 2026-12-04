@@ -5,25 +5,23 @@
 `default_nettype none
 `timescale 1ns / 1ps
 
-module demo_sinescroll #(
-    parameter COORDSPC = 16,  // coordinate space (bits)
-    parameter COLSPC   = 10   // color space (bits)
-) (
+module demo_sinescroll (
     input wire pixel_clk,
     input wire beam_active,
     input wire v_sync,
     input wire h_sync,
     input wire frame_start,
     input wire line_start,
-    input wire signed [COORDSPC-1:0] beam_x,
-    input wire signed [COORDSPC-1:0] beam_y,
-    output logic [COLSPC-1:0] red,
-    output logic [COLSPC-1:0] green,
-    output logic [COLSPC-1:0] blue
+    input wire signed [globals_pkg::COORD_BITS-1:0] beam_x,
+    input wire signed [globals_pkg::COORD_BITS-1:0] beam_y,
+    output logic [globals_pkg::COLOR_BITS-1:0] red,
+    output logic [globals_pkg::COLOR_BITS-1:0] green,
+    output logic [globals_pkg::COLOR_BITS-1:0] blue
 );
+  import globals_pkg::*;
+
   // aliases begin
   logic sys_clk, rst_sys, pix_clk, de, frame, line;
-  localparam CORDW = COORDSPC;
   always_comb begin
     rst_sys = 0;
     sys_clk = pixel_clk;
@@ -35,20 +33,18 @@ module demo_sinescroll #(
   // aliases end
 
   // colour parameters
-  localparam CHANW = 4;  // colour channel width (bits)
-  localparam COLRW = 3 * CHANW;  // colour width: three channels (bits)
-  localparam CIDXW = 4;  // colour index width (bits)
-  localparam PAL_FILE = "sweetie16_4b_0.mem";  // palette file, index 0 is transparent
+  localparam logic [3:0] CIDXW = 4'd4;  // colour index width (bits)
+  localparam string PAL_FILE = "sweetie16_4b_0.mem";  // palette file, index 0 is transparent
 
   // framebuffer (FB)
-  localparam FB_WIDTH = 320;  // framebuffer width in pixels
-  localparam FB_HEIGHT = 180;  // framebuffer height in pixels
-  localparam FB_SCALE = 2;  // framebuffer display scale (1-63)
-  localparam FB_OFFX = 0;  // horizontal offset
-  localparam FB_OFFY = 60;  // vertical offset
-  localparam FB_PIXELS = FB_WIDTH * FB_HEIGHT;  // total pixels in buffer
-  localparam FB_ADDRW = $clog2(FB_PIXELS);  // address width
-  localparam FB_DATAW = CIDXW;  // colour bits per pixel
+  localparam logic signed [globals_pkg::COORD_BITS-1:0] FB_WIDTH = globals_pkg::COORD_BITS'(320);  // framebuffer width in pixels
+  localparam logic signed [globals_pkg::COORD_BITS-1:0] FB_HEIGHT = globals_pkg::COORD_BITS'(180);  // framebuffer height in pixels
+  localparam logic [5:0] FB_SCALE = 6'd2;  // framebuffer display scale (1-63)
+  localparam logic signed [globals_pkg::COORD_BITS-1:0] FB_OFFX = globals_pkg::COORD_BITS'(0);  // horizontal offset
+  localparam logic signed [globals_pkg::COORD_BITS-1:0] FB_OFFY = globals_pkg::COORD_BITS'(60);  // vertical offset
+  localparam logic [15:0] FB_PIXELS = 16'(FB_WIDTH * FB_HEIGHT);  // total pixels in buffer
+  localparam integer FB_ADDRW = $clog2(FB_PIXELS);  // address width
+  localparam logic [5:0] FB_DATAW = 6'd4;  // colour bits per pixel
 
   // pixel read and write addresses and colours
   logic [FB_ADDRW-1:0] fb_addr_write, fb_addr_clear, fb_addr_render;
@@ -118,24 +114,25 @@ module demo_sinescroll #(
   logic render_done;
 
   // framebuffer state machine
-  enum {
+  typedef enum {
     IDLE,
     INIT,
     CLEAR,
     DRAW,
     DONE
-  } state;
+  } state_t;
+  state_t state;
   always_ff @(posedge sys_clk) begin
     case (state)
       INIT: begin
         state <= CLEAR;
         fb_front <= ~fb_front;  // swap buffers
-        fb_addr_clear <= 0;
+        fb_addr_clear <= FB_ADDRW'(0);
         fb_colr_clear <= 'h0;
       end
       CLEAR: begin
-        fb_addr_clear <= fb_addr_clear + 1;
-        if (fb_addr_clear == FB_PIXELS - 1) begin
+        fb_addr_clear <= fb_addr_clear + FB_ADDRW'(1);
+        if (fb_addr_clear == FB_PIXELS - 16'd1) begin
           state <= DRAW;
           render_start <= 1;
         end
@@ -156,19 +153,18 @@ module demo_sinescroll #(
   end
 
   // render message
-  localparam GREET_FILE = "sinescroll_greet.mem";
-  localparam FONT_FILE  = "outline-font-32x32.mem";
-  localparam SIN_FILE   = "sine_table_64x8.mem";
+  localparam string GREET_FILE = "sinescroll_greet.mem";
+  localparam string FONT_FILE  = "outline-font-32x32.mem";
+  localparam string SIN_FILE   = "sine_table_64x8.mem";
   logic char_pix;
   logic drawing;  // actively drawing
   logic clip;  // location is clipped
-  logic signed [CORDW-1:0] drx, dry;  // draw coordinates
+  logic signed [globals_pkg::COORD_BITS-1:0] drx, dry;  // draw coordinates
   render_sinescroll #(
-      .CORDW(CORDW),
       .GREET_FILE(GREET_FILE),
-      .FONT_FILE(FONT_FILE),
-      .SIN_FILE(SIN_FILE),
-      .SIN_SHIFT(2)
+      .FONT_FILE (FONT_FILE),
+      .SIN_FILE  (SIN_FILE),
+      .SIN_SHIFT (4'd2)
   ) render_instance (
       .pixel_clk(sys_clk),
       .rst(rst_sys),
@@ -183,7 +179,6 @@ module demo_sinescroll #(
 
   // calculate pixel address in framebuffer (three-cycle latency)
   bitmap_addr #(
-      .CORDW(CORDW),
       .ADDRW(FB_ADDRW)
   ) bitmap_addr_instance (
       .pixel_clk(sys_clk),
@@ -191,18 +186,18 @@ module demo_sinescroll #(
       .bmph(FB_HEIGHT),
       .x(drx),
       .y(dry),
-      .offx(0),
-      .offy(0),
+      .offx(globals_pkg::COORD_BITS'(0)),
+      .offy(globals_pkg::COORD_BITS'(0)),
       .addr(fb_addr_render),
       .clip
   );
 
   // delay write enable to match address calculation
-  localparam LAT_ADDR = 3;  // latency (cycles)
+  localparam integer LAT_ADDR = 3;  // latency (cycles)
   logic [LAT_ADDR-1:0] fb_we_sr;
   always_ff @(posedge sys_clk) begin
     fb_we_sr <= {drawing, fb_we_sr[LAT_ADDR-1:1]};
-    if (rst_sys) fb_we_sr <= 0;
+    if (rst_sys) fb_we_sr <= 3'd0;
     fb_we <= (state == CLEAR) || (fb_we_sr[0] && !clip);  // check for clipping
   end
 
@@ -210,7 +205,7 @@ module demo_sinescroll #(
   logic [LAT_ADDR-1:0] char_pix_sr;
   always_ff @(posedge sys_clk) begin
     char_pix_sr <= {char_pix, char_pix_sr[LAT_ADDR-1:1]};
-    if (rst_sys) char_pix_sr <= 0;
+    if (rst_sys) char_pix_sr <= 3'd0;
     fb_colr_render <= char_pix_sr[0] ? 'h3 : 'h0;
   end
 
@@ -222,11 +217,11 @@ module demo_sinescroll #(
   always_ff @(posedge sys_clk) fb_colr_read <= fb_front ? fb_colr_read_1 : fb_colr_read_0;
 
   // count lines for scaling via linebuffer
-  logic [$clog2(FB_SCALE):0] cnt_lb_line;
+  logic [5:0] cnt_lb_line;
   always_ff @(posedge sys_clk) begin
-    if (line0_sys) cnt_lb_line <= 0;
+    if (line0_sys) cnt_lb_line <= 6'd0;
     else if (line_sys) begin
-      cnt_lb_line <= (cnt_lb_line == FB_SCALE - 1) ? 0 : cnt_lb_line + 1;
+      cnt_lb_line <= (cnt_lb_line == FB_SCALE - 6'd1) ? 6'd0 : cnt_lb_line + 6'd1;
     end
   end
 
@@ -239,23 +234,23 @@ module demo_sinescroll #(
 
   // enable linebuffer input
   logic lb_en_in;
-  logic [$clog2(FB_WIDTH)-1:0] cnt_lbx;  // horizontal pixel counter
-  always_comb lb_en_in = (lb_line && cnt_lb_line == 0 && cnt_lbx < FB_WIDTH);
+  logic signed [globals_pkg::COORD_BITS-1:0] cnt_lbx;  // horizontal pixel counter
+  always_comb lb_en_in = (lb_line && cnt_lb_line == 6'd0 && cnt_lbx < FB_WIDTH);
 
   // calculate framebuffer read address for linebuffer
   always_ff @(posedge sys_clk) begin
     if (line_sys) begin  // reset horizontal counter at start of line
-      cnt_lbx <= 0;
+      cnt_lbx <= 16'd0;
     end else if (lb_en_in) begin  // increment address when LB enabled
-      fb_addr_read <= fb_addr_read + 1;
-      cnt_lbx <= cnt_lbx + 1;
+      fb_addr_read <= fb_addr_read + FB_ADDRW'(1);
+      cnt_lbx <= cnt_lbx + 16'd1;
     end
-    if (frame_sys) fb_addr_read <= 0;  // reset address at frame start
+    if (frame_sys) fb_addr_read <= FB_ADDRW'(0);  // reset address at frame start
   end
 
   // enable linebuffer output
   logic lb_en_out;
-  localparam LAT_LB = 4;  // latency compensation: lb_en_out+1, DB+1, LB+1, CLUT+1
+  localparam logic signed [globals_pkg::COORD_BITS-1:0] LAT_LB = globals_pkg::COORD_BITS'(4);  // latency compensation: lb_en_out+1, DB+1, LB+1, CLUT+1
   always_ff @(posedge pix_clk) begin
     lb_en_out <= (beam_y >= FB_OFFY && beam_y < (FB_HEIGHT * FB_SCALE) + FB_OFFY
             && beam_x >= FB_OFFX - LAT_LB && beam_x < (FB_WIDTH * FB_SCALE) + FB_OFFX - LAT_LB);
@@ -279,34 +274,34 @@ module demo_sinescroll #(
   );
 
   // colour lookup table (CLUT)
-  logic [COLRW-1:0] fb_pix_colr;
+  logic [globals_pkg::CHAN_x3_BITS-1:0] fb_pix_colr;
   clut_simple #(
-      .COLRW(COLRW),
       .CIDXW(CIDXW),
+      .INIT_PAL(1'd1),
       .F_PAL(PAL_FILE)
   ) clut_instance (
       .write_clk(pix_clk),
       .read_clk(pix_clk),
       .we(0),
-      .cidx_write(0),
+      .cidx_write(CIDXW'(0)),
       .cidx_read(lb_colr_out),
-      .colr_in(0),
+      .colr_in(globals_pkg::CHAN_x3_BITS'(0)),
       .colr_out(fb_pix_colr)
   );
 
   // paint screen
   logic paint_area;  // area of screen to paint
-  logic [CHANW-1:0] paint_r, paint_g, paint_b;  // colour channels
+  logic [globals_pkg::CHAN_x1_BITS-1:0] paint_r, paint_g, paint_b;  // colour channels
   always_comb begin
     paint_area = (beam_y >= FB_OFFY && beam_y < (FB_HEIGHT * FB_SCALE) + FB_OFFY
             && beam_x >= FB_OFFX && beam_x < FB_WIDTH * FB_SCALE + FB_OFFX);
-    {paint_r, paint_g, paint_b} = (de && paint_area) ? fb_pix_colr : 12'h000;
+    {paint_r, paint_g, paint_b} = (de && paint_area) ? fb_pix_colr : globals_pkg::CHAN_x3_BITS'(0);
   end
 
   // VGA Pmod output
   always_ff @(posedge pixel_clk) begin
-    red   <= COLSPC'({2{paint_r}});  // double signal width (assumes CHANW=4)
-    green <= COLSPC'({2{paint_g}});
-    blue  <= COLSPC'({2{paint_b}});
+    red <= globals_pkg::COLOR_BITS'({2{paint_r}});  // double signal width (assumes CHAN_x1_BITS=4)
+    green <= globals_pkg::COLOR_BITS'({2{paint_g}});
+    blue <= globals_pkg::COLOR_BITS'({2{paint_b}});
   end
 endmodule

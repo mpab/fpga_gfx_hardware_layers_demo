@@ -7,15 +7,15 @@
 `timescale 1ns / 1ps
 
 module rasterbar (
-    input  wire logic        pixel_clk,   // clock
-    input  wire logic        start,       // start control
-    input  wire logic        line,        // signal new screen line
-    input  wire logic [11:0] base_colr,   // base bar colour
-    input  wire logic [ 3:0] colr_steps,  // bar colour steps
-    input  wire logic [ 3:0] colr_lines,  // lines of each colour
-    output logic      [11:0] bar_colr,    // bar draw colour
-    output logic             drawing,     // bar is drawing
-    output logic             done         // bar drawing is complete
+    input  wire logic                                 pixel_clk,   // clock
+    input  wire logic                                 start,       // start control
+    input  wire logic                                 line,        // signal new screen line
+    input  wire logic [globals_pkg::CHAN_x3_BITS-1:0] base_colr,   // base bar colour
+    input  wire logic [                          3:0] colr_steps,  // bar colour steps
+    input  wire logic [                          3:0] colr_lines,  // lines of each colour
+    output logic      [globals_pkg::CHAN_x3_BITS-1:0] bar_colr,    // bar draw colour
+    output logic                                      drawing,     // bar is drawing
+    output logic                                      done         // bar drawing is complete
 );
 
   // NB. We don't (yet) register colr_steps and colr_lines
@@ -43,7 +43,7 @@ module rasterbar (
           end else begin
             drawing <= 0;
             done <= 1;
-            bar_colr <= 12'h000;
+            bar_colr <= globals_pkg::CHAN_x3_BITS'(0);
           end
         end else begin
           bar_colr <= (bar_inc) ? bar_colr + 12'h111 : bar_colr - 12'h111;

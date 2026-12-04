@@ -4,18 +4,16 @@
 // edited/updated for vivado 2020.1 by Dominic Meads 10/2020
 // refactored/updated for vivado 2023.x mpab
 
-module hdmi_encoder #(
-    COLSPC = 10  // color space (bits)
-) (
+module hdmi_encoder (
     input wire pixel_clk,
     input wire tmds_clk,
     input wire beam_active,
     input wire v_sync,
     input wire h_sync,
 
-    input wire [COLSPC-1:0] red,
-    input wire [COLSPC-1:0] green,
-    input wire [COLSPC-1:0] blue,
+    input wire [globals_pkg::COLOR_BITS-1:0] red,
+    input wire [globals_pkg::COLOR_BITS-1:0] green,
+    input wire [globals_pkg::COLOR_BITS-1:0] blue,
 
     // external (board) connections
     output logic [2:0] hdmi_tx_d_p,
@@ -23,11 +21,12 @@ module hdmi_encoder #(
     output logic hdmi_tx_clk_p,
     output logic hdmi_tx_clk_n
 );
+  import globals_pkg::*;
 
   ////////////////////////////////////////////////////////////////////////
 
   // 8b/10b encoding for transmission
-  logic [COLSPC-1:0] tmds_red, tmds_green, tmds_blue;
+  logic [globals_pkg::COLOR_BITS-1:0] tmds_red, tmds_green, tmds_blue;
 
   // instantiate TMDS encoders (tmds_encoder.vhd file from github)
   tmds_encoder encode_red (
@@ -56,7 +55,7 @@ module hdmi_encoder #(
   ////////////////////////////////////////////////////////////////////////
   // Serializer and output buffers
   logic [3:0] TMDS_mod10 = 0;  // modulus 10 counter
-  logic [COLSPC-1:0] TMDS_shift_red = 0, TMDS_shift_green = 0, TMDS_shift_blue = 0;
+  logic [globals_pkg::COLOR_BITS-1:0] TMDS_shift_red = 0, TMDS_shift_green = 0, TMDS_shift_blue = 0;
   logic TMDS_shift_load = 0;
 
   always_ff @(posedge tmds_clk)

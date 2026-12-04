@@ -6,9 +6,9 @@
 `timescale 1ns / 1ps
 
 module linebuffer_simple #(
-    parameter DATAW = 4,  // data width of each channel
-    parameter LEN = 640,  // length of line
-    parameter SCALEW = 6  // scale width (max scale == 2^SCALEW-1)
+    parameter logic [5:0] DATAW = 6'd4,  // data width of each channel
+    parameter logic [15:0] LEN = 16'd640,  // length of line
+    parameter logic [5:0] SCALEW = 6'd6  // scale width (max scale == 2^SCALEW-1)
 ) (
     input  wire logic              sys_clk,   // input clock
     input  wire logic              pix_clk,   // output clock
@@ -22,31 +22,32 @@ module linebuffer_simple #(
 );
 
   // output data
-  logic [$clog2(LEN)-1:0] addr_out;  // output address (pixel counter)
+  localparam integer ADDRW = $clog2(LEN);
+  logic [ ADDRW-1:0] addr_out;  // output address (pixel counter)
   logic [SCALEW-1:0] cnt_h;  // horizontal scale counter
   always_ff @(posedge pix_clk) begin
     if (en_out) begin
-      if (cnt_h == scale - 1) begin
-        cnt_h <= 0;
-        if (addr_out != LEN - 1) addr_out <= addr_out + 1;
-      end else cnt_h <= cnt_h + 1;
+      if (cnt_h == scale - 6'd1) begin
+        cnt_h <= 6'd0;
+        if (addr_out != ADDRW'(LEN - 16'd1)) addr_out <= addr_out + ADDRW'(1);
+      end else cnt_h <= cnt_h + 6'd1;
     end
     if (line) begin
-      addr_out <= 0;
-      cnt_h <= 0;
+      addr_out <= ADDRW'(0);
+      cnt_h <= 6'd0;
     end
   end
 
   // read data in
-  logic [$clog2(LEN)-1:0] addr_in;
+  logic [ADDRW-1:0] addr_in;
   logic we;
   always_ff @(posedge sys_clk) begin
-    if (en_in) we <= 1;
-    if (addr_in == LEN - 1) we <= 0;
-    if (we) addr_in <= addr_in + 1;
+    if (en_in) we <= 1'd1;
+    if (addr_in == ADDRW'(LEN - 16'd1)) we <= 1'd0;
+    if (we) addr_in <= addr_in + ADDRW'(1);
     if (line_sys) begin
-      we <= 0;
-      addr_in <= 0;
+      we <= 1'd0;
+      addr_in <= ADDRW'(0);
     end
   end
 
