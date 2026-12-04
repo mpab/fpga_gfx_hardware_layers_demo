@@ -20,7 +20,7 @@ module top_hdmi (
 
   hdmi_sig_gen sig_gen (.*);
   hdmi_encoder encoder (.*);
-  logic vde, beam_at_zero, h_blank, v_blank;  // unused in this application
+  logic beam_at_zero, h_blank, v_blank;  // unused in this application
   video_timing_signals vts (
       .*,
       .pixel_rst_n(sys_rst_n)

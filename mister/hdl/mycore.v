@@ -12,8 +12,10 @@ module mycore (
     input scandouble,
     input [1:0] buttons,
 
-    // ce_pix is CE_PIXEL, the video-valid/enabled signal.  It is supplied by
-    // vts.vde below; it is not a toggled half-rate clock.
+    // ce_pix is a pixel-clock enable proportional to the pixel clock.
+    // ce_pix = 1 means ce_pix == pixel clock: one pixel per clk tick, so
+    // the demo runs at normal speed. Dividing the pixel clock lowers ce_pix
+    // and slows the demo.
     output reg ce_pix,
     output     hvcnt_atzero,
 
@@ -36,10 +38,7 @@ module mycore (
   logic user_button;
   assign user_button = buttons[1];
 
-  logic pixel_clk;
-  // pixel_clk is the real video/pixel clock. It must be the framework clock,
-  // not CE_PIXEL.  scandouble is a display-mode flag, not a clock selector.
-  assign pixel_clk = clk;
+  assign ce_pix = 1; // ce_pix == pixel clock: every clk tick is a pixel
 
   // localparam [1:0] RES_DEFAULT = RES_1280x720_60;
   // always_ff @(posedge clk or posedge reset) begin
@@ -52,10 +51,9 @@ module mycore (
   end
 
   video_timing_signals vts (
-      .pixel_clk(pixel_clk),
+      .pixel_clk(clk),
       .pixel_rst_n(~reset),
       .res_sel(res_sel),
-      .vde(ce_pix),
       .h_sync(HSync),
       .v_sync(VSync),
       .h_blank(HBlank),
@@ -69,7 +67,7 @@ module mycore (
   );
 
   video_source vs (
-      .pixel_clk(pixel_clk),
+      .pixel_clk(clk),
       .pixel_rst_n(~reset),
       .res_sel(res_sel),
       .demo_sel(demo_sel),

@@ -8,8 +8,7 @@ module video_timing_signals (
     input  wire                                       pixel_clk,
     input  wire                                       pixel_rst_n,
     input  wire         [                        1:0] res_sel,
-    output logic                                      vde,
-    output logic                                      beam_active,
+    output logic                                      beam_active,   // synonym for vde
     output logic                                      beam_at_zero,
     output logic                                      h_sync,
     output logic                                      v_sync,
@@ -109,11 +108,9 @@ module video_timing_signals (
 
   always_ff @(posedge pixel_clk) begin
     if (!pixel_rst_n) begin
-      vde <= 0;
-      l_beam_x <= 0;
-      l_beam_y <= 0;
+      l_beam_x  <= 0;
+      l_beam_y  <= 0;
     end else begin
-      vde <= 1;
       // implement -ve wrap-around
       if (l_beam_x == h_draw_end()) begin
         l_beam_x <= h_draw_start();

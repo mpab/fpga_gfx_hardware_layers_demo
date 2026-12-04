@@ -32,7 +32,7 @@ module sim (
   assign h_total = cfg.h_total;
   assign v_total = cfg.v_total;
 
-  logic vde, beam_at_zero, h_blank, v_blank;  // unused
+  logic beam_at_zero, h_blank, v_blank;  // unused
   video_timing_signals vts (.*);
   video_source vs (.*);
 endmodule
