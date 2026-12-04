@@ -5,17 +5,17 @@
 // https://adaptivesupport.amd.com/s/article/899769?language=en_US
 
 module video_timing_signals (
-    input  wire                                       pixel_clk,
-    input  wire                                       pixel_rst_n,
-    input  wire         [                        1:0] res_sel,
-    output logic                                      beam_active,   // synonym for vde
-    output logic                                      beam_at_zero,
-    output logic                                      h_sync,
-    output logic                                      v_sync,
-    output logic                                      h_blank,
-    output logic                                      v_blank,
-    output logic                                      frame_start,
-    output logic                                      line_start,
+    input wire pixel_clk,
+    input wire pixel_rst_n,
+    input wire [1:0] res_sel,
+    output logic beam_active,  // beam is drawing, synonym for vde
+    output logic beam_at_zero,
+    output logic h_sync,
+    output logic v_sync,
+    output logic h_blank,
+    output logic v_blank,
+    output logic frame_start,
+    output logic line_start,
     output logic signed [globals_pkg::COORD_BITS-1:0] beam_x,
     output logic signed [globals_pkg::COORD_BITS-1:0] beam_y
 );
@@ -108,8 +108,8 @@ module video_timing_signals (
 
   always_ff @(posedge pixel_clk) begin
     if (!pixel_rst_n) begin
-      l_beam_x  <= 0;
-      l_beam_y  <= 0;
+      l_beam_x <= 0;
+      l_beam_y <= 0;
     end else begin
       // implement -ve wrap-around
       if (l_beam_x == h_draw_end()) begin
